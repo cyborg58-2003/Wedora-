@@ -1,0 +1,8 @@
+{
+  "appId": "com.wedora.app",
+  "appName": "Wedora",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}

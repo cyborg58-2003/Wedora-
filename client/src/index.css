@@ -1,0 +1,361 @@
+@import "tailwindcss";
+
+@theme {
+  --font-hero: "Playfair Display", Georgia, serif;
+  --font-display: "DM Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "DM Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Modern Airbnb / Apple-Style Ultra-Clean Design Tokens */
+  --color-canvas: #ffffff;
+  --color-surface: #f5f5f7;
+  --color-ink: #1d1d1f;
+  --color-muted: #6e6e73;
+  --color-subtle: #86868b;
+  --color-border: #e5e5ea;
+  --color-accent: #e11d48;
+  --color-accent-hover: #be123c;
+  --color-accent-soft: #fff1f2;
+}
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: light;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  background-color: #ffffff;
+  color: #1d1d1f;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:focus-visible {
+  outline: 2px solid #e11d48;
+  outline-offset: 2px;
+}
+
+button,
+a,
+[role="button"] {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.font-hero {
+  font-family: var(--font-hero);
+  letter-spacing: -0.02em;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.label-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Tactile Apple/Airbnb Elevated Surfaces */
+.apple-card,
+.noir-card {
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 1.25rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03), 0 8px 24px rgba(0, 0, 0, 0.04);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease;
+}
+
+.apple-card-hover:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06), 0 18px 40px rgba(0, 0, 0, 0.06);
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+.apple-glass,
+.noir-glass {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+/* Crisp Inputs */
+.apple-input,
+.noir-input {
+  min-height: 44px;
+  font-size: 14px;
+  background-color: #ffffff;
+  border: 1px solid #d2d2d7;
+  border-radius: 0.875rem;
+  color: #1d1d1f;
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.apple-input::placeholder,
+.noir-input::placeholder {
+  color: #86868b;
+}
+
+.apple-input:hover,
+.noir-input:hover {
+  border-color: #a1a1a6;
+}
+
+.apple-input:focus,
+.noir-input:focus {
+  border-color: #1d1d1f;
+  box-shadow: 0 0 0 3px rgba(29, 29, 31, 0.08);
+  outline: none;
+}
+
+/* Airbnb Rose Signature CTA */
+.btn-rose,
+.btn-gold {
+  min-height: 44px;
+  background: linear-gradient(135deg, #f43f5e 0%, #e11d48 55%, #be123c 100%);
+  color: #ffffff;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  box-shadow: 0 4px 14px rgba(225, 29, 72, 0.28);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    filter 180ms ease;
+}
+
+.btn-rose:hover,
+.btn-gold:hover {
+  filter: brightness(1.04);
+  box-shadow: 0 6px 20px rgba(225, 29, 72, 0.36);
+  transform: translateY(-1px);
+}
+
+.btn-rose:active,
+.btn-gold:active {
+  transform: scale(0.975);
+}
+
+/* Apple Deep Charcoal CTA */
+.btn-dark {
+  min-height: 44px;
+  background-color: #1d1d1f;
+  color: #ffffff;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.btn-dark:hover {
+  background-color: #000000;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+
+.btn-dark:active {
+  transform: scale(0.975);
+}
+
+/* Crisp Secondary Pill */
+.btn-secondary,
+.btn-noir-outline {
+  min-height: 44px;
+  background-color: #ffffff;
+  color: #1d1d1f;
+  border: 1px solid #d2d2d7;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color 180ms ease, border-color 180ms ease, transform 150ms ease;
+}
+
+.btn-secondary:hover,
+.btn-noir-outline:hover {
+  background-color: #f5f5f7;
+  border-color: #1d1d1f;
+}
+
+.btn-secondary:active,
+.btn-noir-outline:active {
+  transform: scale(0.98);
+}
+
+/* Smooth Apple Entrance Animations */
+@keyframes appleFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes appleScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-fade-up {
+  animation: appleFadeUp 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-scale-in {
+  animation: appleScaleIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Apple Pay / Stripe-style OTP Verified Celebration & Error Shake */
+@keyframes otpCircleDraw {
+  from {
+    stroke-dashoffset: 240;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes otpCheckDraw {
+  from {
+    stroke-dashoffset: 64;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes otpHaloPulse {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+@keyframes otpParticleBurst {
+  0% {
+    transform: translate(-50%, -50%) scale(0.3);
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--tx), var(--ty)) scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes otpShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+@keyframes otpProgressFill {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+.animate-otp-circle {
+  stroke-dasharray: 240;
+  stroke-dashoffset: 240;
+  animation: otpCircleDraw 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-otp-check {
+  stroke-dasharray: 64;
+  stroke-dashoffset: 64;
+  animation: otpCheckDraw 420ms cubic-bezier(0.22, 1, 0.36, 1) 360ms forwards;
+}
+
+.animate-otp-halo {
+  animation: otpHaloPulse 1.1s cubic-bezier(0.22, 1, 0.36, 1) 250ms forwards;
+}
+
+.animate-otp-particle {
+  animation: otpParticleBurst 850ms cubic-bezier(0.16, 1, 0.3, 1) 300ms both;
+}
+
+.animate-otp-shake {
+  animation: otpShake 380ms ease-in-out;
+}
+
+.animate-otp-progress {
+  animation: otpProgressFill 2100ms linear forwards;
+}
+
+.delay-75 {
+  animation-delay: 75ms;
+}
+.delay-150 {
+  animation-delay: 150ms;
+}
+.delay-225 {
+  animation-delay: 225ms;
+}
+
+/* Scrollbar polish */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.16);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.28);
+}
+
+/* Safe area padding for Capacitor mobile */
+.safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

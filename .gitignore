@@ -1,0 +1,26 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies & Build Artifacts
+node_modules/
+vendor/
+.venv/
+__pycache__/
+dist/
+*.log
+*.sqlite
+
+# Android Build Outputs
+client/android/app/build/
+client/android/.gradle/
+client/android/build/
+client/android/captures/
+client/android/local.properties
