@@ -6,15 +6,20 @@ import {
   Building2,
   CalendarCheck,
   CheckCheck,
+  Compass,
   Home,
   LayoutDashboard,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Search,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   UserCheck,
+  Wallet,
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -22,14 +27,37 @@ import api from '../lib/api';
 
 const ROUTE_ROLES = {
   '/': ['Customer', 'Owner', 'Admin'],
+  '/venues/1': ['Customer', 'Owner', 'Admin'],
+  '/#budget': ['Customer', 'Owner', 'Admin'],
   '/owner': ['Owner'],
   '/vendor-verification': ['Owner'],
   '/bookings': ['Customer', 'Owner', 'Admin'],
   '/admin': ['Admin'],
 };
 
+const ROLE_NAV = {
+  Owner: [
+    { to: '/owner', label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/bookings', label: 'Bookings & Calendar', icon: CalendarCheck },
+    { to: '/venues/1', label: 'Venue & Menu Editor', icon: SlidersHorizontal },
+    { to: '/vendor-verification', label: 'Verification', icon: ShieldCheck },
+  ],
+  Customer: [
+    { to: '/', label: 'Explore Venues', icon: Compass },
+    { to: '/venues/1', label: 'Al Aroos Details', icon: Building2 },
+    { to: '/bookings', label: 'Bookings & Calendar', icon: CalendarCheck },
+    { to: '/#budget', label: 'Budget Estimator', icon: Wallet },
+  ],
+  Admin: [
+    { to: '/admin', label: 'Admin Panel', icon: LayoutDashboard },
+    { to: '/bookings', label: 'Bookings & Calendar', icon: CalendarCheck },
+    { to: '/venues/1', label: 'Al Aroos Overview', icon: Building2 },
+  ],
+};
+
 const QUICK_COMMANDS = [
   { label: 'Home & Video Showcase', sub: 'Explore venues & live PKR budget', to: '/', icon: Home },
+  { label: 'Al Aroos Gallery & Slots', sub: 'View photos, facilities & custom menus', to: '/venues/1', icon: Building2 },
   { label: 'Host Dashboard (M2)', sub: 'Manage halls, earnings & bookings', to: '/owner', icon: Building2 },
   { label: 'Booking Calendar & Contracts (M6)', sub: 'Check live slots & digital contracts', to: '/bookings', icon: CalendarCheck },
   { label: 'Main Admin Panel (M9)', sub: 'KPIs, vendor queue, users & policies', to: '/admin', icon: LayoutDashboard },
@@ -40,19 +68,12 @@ const DEMO_NOTIFICATIONS = [
   {
     id: 1,
     title: 'Booking Confirmed · WED-8F92A1',
-    message: 'Advance received for Royal Grand Hall (Dec 14). Digital Contract v1 issued.',
+    message: 'Advance received for Al Aroos Grand Hall (Dec 14). Digital Contract v1 issued.',
     time: '5m ago',
     is_read: false,
   },
   {
     id: 2,
-    title: 'Vendor Verification Pending',
-    message: 'Royal Events Co. submitted CNIC & ownership documents for review.',
-    time: '24m ago',
-    is_read: false,
-  },
-  {
-    id: 3,
     title: 'Policy Audit Recorded',
     message: 'Platform commission rate verified at 10% for new bookings.',
     time: '2h ago',
@@ -100,6 +121,13 @@ export default function DashboardShell({
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('wedora_sidebar_collapsed') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState('');
   const [notifOpen, setNotifOpen] = useState(false);
@@ -108,24 +136,42 @@ export default function DashboardShell({
   const cmdInputRef = useRef(null);
 
   useEffect(() => {
+    const cacheKey = `wedora_notifs_${user?.id || '0'}`;
+    try {
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed?.items) && Date.now() - (parsed.ts || 0) < 60000) {
+          if (parsed.items.length > 0) setNotifications(parsed.items);
+          return;
+        }
+      }
+    } catch {
+      // ignore
+    }
+
     api
       .get('/notifications')
       .then((res) => {
         const rows = res.data?.data || [];
-        if (rows.length > 0) {
-          setNotifications(
-            rows.slice(0, 8).map((n) => ({
-              id: n.id,
-              title: n.title,
-              message: n.message,
-              time: 'Recent',
-              is_read: n.is_read,
-            }))
-          );
+        const mapped = rows.slice(0, 8).map((n) => ({
+          id: n.id,
+          title: n.title,
+          message: n.message,
+          time: 'Recent',
+          is_read: n.is_read,
+        }));
+        if (mapped.length > 0) {
+          setNotifications(mapped);
+        }
+        try {
+          sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), items: mapped }));
+        } catch {
+          // ignore
         }
       })
       .catch(() => {});
-  }, []);
+  }, [user?.id]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -159,13 +205,26 @@ export default function DashboardShell({
     });
   };
 
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('wedora_sidebar_collapsed', next ? '1' : '0');
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
   const canAccessRoute = (path) => {
     const allowed = ROUTE_ROLES[path];
     if (!allowed || !user?.role) return true;
     return allowed.includes(user.role);
   };
 
-  const visibleNavItems = navItems.filter((item) => canAccessRoute(item.to));
+  const visibleNavItems =
+    (user?.role && ROLE_NAV[user.role]) || navItems.filter((item) => canAccessRoute(item.to));
 
   const filteredCommands = QUICK_COMMANDS.filter(
     (c) =>
@@ -193,12 +252,40 @@ export default function DashboardShell({
     });
   };
 
-  const SidebarContent = (
+  const renderSidebar = (isCompact) => (
     <div className="flex h-full flex-col border-r border-black/[0.06] bg-white text-[#1D1D1F]">
-      <div className="flex h-16 items-center justify-between border-b border-black/[0.06] px-5">
-        <Link to="/" onClick={() => setMobileOpen(false)} aria-label="Wedora Home">
-          <WedoraLogo />
+      <div
+        className={`flex h-16 items-center border-b border-black/[0.06] ${
+          isCompact ? 'justify-center px-2' : 'justify-between px-4'
+        }`}
+      >
+        <Link
+          to="/"
+          onClick={() => setMobileOpen(false)}
+          aria-label="Wedora Home"
+          title="Wedora Home"
+        >
+          {isCompact ? (
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#F43F5E] to-[#E11D48] font-display text-lg font-extrabold text-white shadow-[0_4px_12px_rgba(225,29,72,0.3)]">
+              W
+            </div>
+          ) : (
+            <WedoraLogo />
+          )}
         </Link>
+
+        {!isCompact && (
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-label="Collapse sidebar"
+            title="Collapse sidebar"
+            className="hidden h-8 w-8 items-center justify-center rounded-lg text-[#6E6E73] transition hover:bg-[#F5F5F7] hover:text-[#1D1D1F] lg:flex"
+          >
+            <PanelLeftClose className="h-4 w-4" />
+          </button>
+        )}
+
         <button
           onClick={() => setMobileOpen(false)}
           aria-label="Close menu"
@@ -208,64 +295,90 @@ export default function DashboardShell({
         </button>
       </div>
 
-      <div className="px-5 pt-5 pb-2">
-        <p className="text-[11px] font-semibold tracking-wider uppercase text-[#86868B]">
-          Workspace
-        </p>
-      </div>
+      {isCompact ? (
+        <div className="flex justify-center pt-3 pb-1">
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-label="Expand sidebar"
+            title="Expand sidebar"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#6E6E73] transition hover:bg-[#F5F5F7] hover:text-[#1D1D1F]"
+          >
+            <PanelLeftOpen className="h-4 w-4" />
+          </button>
+        </div>
+      ) : (
+        <div className="px-5 pt-5 pb-2">
+          <p className="text-[11px] font-semibold tracking-wider uppercase text-[#86868B]">
+            Workspace
+          </p>
+        </div>
+      )}
 
-      <nav aria-label="Sidebar Navigation" className="flex-1 space-y-1 overflow-y-auto px-3">
+      <nav aria-label="Sidebar Navigation" className="flex-1 space-y-1 overflow-y-auto px-2.5">
         {visibleNavItems.map(({ to, label, icon: Icon }) => {
           const active = pathname === to;
           return (
             <Link
               key={to}
               to={to}
+              title={label}
               aria-current={active ? 'page' : undefined}
               onClick={() => setMobileOpen(false)}
-              className={`flex min-h-[42px] items-center gap-3 rounded-xl px-3.5 text-sm font-semibold transition ${
+              className={`flex min-h-[42px] items-center rounded-xl text-sm font-semibold transition ${
+                isCompact ? 'justify-center px-0' : 'gap-3 px-3.5'
+              } ${
                 active
                   ? 'bg-[#1D1D1F] text-white shadow-sm'
                   : 'text-[#6E6E73] hover:bg-[#F5F5F7] hover:text-[#1D1D1F]'
               }`}
             >
               <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#FB7185]' : 'text-[#86868B]'}`} />
-              <span>{label}</span>
+              {!isCompact && <span className="truncate">{label}</span>}
             </Link>
           );
         })}
       </nav>
 
-      <div className="space-y-1.5 border-t border-black/[0.06] p-3.5">
+      <div className="space-y-1.5 border-t border-black/[0.06] p-3">
         {primaryCta && (
           <button
             onClick={() => {
               setMobileOpen(false);
               primaryCta.onClick?.();
             }}
-            className="btn-rose flex w-full items-center justify-center gap-2 text-xs"
+            title={primaryCta.label}
+            className={`btn-rose flex w-full items-center justify-center text-xs ${
+              isCompact ? 'min-h-[40px] px-0' : 'gap-2'
+            }`}
           >
-            <Plus className="h-4 w-4" />
-            {primaryCta.label}
+            <Plus className="h-4 w-4 shrink-0" />
+            {!isCompact && <span>{primaryCta.label}</span>}
           </button>
         )}
 
         <Link
           to="/"
+          title="Explore Home"
           onClick={() => setMobileOpen(false)}
-          className="flex min-h-[40px] w-full items-center gap-3 rounded-xl px-3.5 text-xs font-semibold text-[#6E6E73] transition hover:bg-[#F5F5F7] hover:text-[#1D1D1F]"
+          className={`flex min-h-[40px] w-full items-center rounded-xl text-xs font-semibold text-[#6E6E73] transition hover:bg-[#F5F5F7] hover:text-[#1D1D1F] ${
+            isCompact ? 'justify-center px-0' : 'gap-3 px-3.5'
+          }`}
         >
-          <Home className="h-4 w-4" />
-          <span>Explore Home</span>
+          <Home className="h-4 w-4 shrink-0" />
+          {!isCompact && <span>Explore Home</span>}
         </Link>
 
         <button
           type="button"
+          title="Sign Out"
           onClick={handleLogout}
-          className="flex min-h-[40px] w-full items-center gap-3 rounded-xl px-3.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+          className={`flex min-h-[40px] w-full items-center rounded-xl text-xs font-semibold text-rose-600 transition hover:bg-rose-50 ${
+            isCompact ? 'justify-center px-0' : 'gap-3 px-3.5'
+          }`}
         >
-          <LogOut className="h-4 w-4" />
-          <span>Sign Out</span>
+          <LogOut className="h-4 w-4 shrink-0" />
+          {!isCompact && <span>Sign Out</span>}
         </button>
       </div>
     </div>
@@ -273,8 +386,14 @@ export default function DashboardShell({
 
   return (
     <div className="flex min-h-dvh bg-[#F5F5F7] text-[#1D1D1F]">
-      {/* Desktop Sidebar */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 lg:block">{SidebarContent}</aside>
+      {/* Desktop Collapsible Sidebar */}
+      <aside
+        className={`sticky top-0 hidden h-dvh shrink-0 transition-all duration-200 lg:block ${
+          collapsed ? 'w-[76px]' : 'w-64'
+        }`}
+      >
+        {renderSidebar(collapsed)}
+      </aside>
 
       {/* Mobile Drawer */}
       {mobileOpen && (
@@ -283,7 +402,7 @@ export default function DashboardShell({
             className="fixed inset-0 bg-black/40 backdrop-blur-xs"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="relative z-10 w-72 max-w-[85vw]">{SidebarContent}</div>
+          <div className="relative z-10 w-72 max-w-[85vw]">{renderSidebar(false)}</div>
         </div>
       )}
 

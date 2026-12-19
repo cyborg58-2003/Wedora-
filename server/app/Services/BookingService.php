@@ -54,6 +54,25 @@ class BookingService
     }
 
     /**
+     * Atomically lock and create multiple consecutive/selected event days (e.g., Mehndi, Baraat, Walima) in one transaction.
+     */
+    public function createMultiDayBookings(User $customer, Hall $hall, array $days): array
+    {
+        $groupCode = count($days) > 1 ? 'GRP-' . strtoupper(Str::random(6)) : null;
+
+        return DB::transaction(function () use ($customer, $hall, $days, $groupCode) {
+            $created = [];
+            foreach ($days as $dayData) {
+                if ($groupCode) {
+                    $dayData['booking_group'] = $groupCode;
+                }
+                $created[] = $this->createBooking($customer, $hall, $dayData);
+            }
+            return $created;
+        });
+    }
+
+    /**
      * FR-6.2, FR-6.3, FR-6.4, Listing 2 — Atomic transaction + row lock prevents double booking.
      */
     public function createBooking(User $customer, Hall $hall, array $data): Booking
@@ -94,14 +113,14 @@ class BookingService
 
             // Check if already Booked or Blocked
             if (in_array($entry->state, [CalendarEntry::STATE_BOOKED, CalendarEntry::STATE_BLOCKED], true)) {
-                throw new ConflictHttpException('This date and time slot is already booked or blocked.');
+                throw new ConflictHttpException("Slot {$data['event_date']} ({$data['time_slot']}) is already booked or blocked.");
             }
 
             // Check active hold
             if ($entry->state === CalendarEntry::STATE_HELD && $entry->booking_id) {
                 $existing = Booking::find($entry->booking_id);
                 if ($existing && $existing->status === Booking::STATUS_PENDING_PAYMENT && $existing->hold_expires_at?->isFuture()) {
-                    throw new ConflictHttpException('This slot is currently held by another customer.');
+                    throw new ConflictHttpException("Slot {$data['event_date']} ({$data['time_slot']}) is currently held by another customer.");
                 }
                 if ($existing && $existing->status === Booking::STATUS_PENDING_PAYMENT) {
                     $existing->update(['status' => Booking::STATUS_EXPIRED]);
@@ -126,11 +145,14 @@ class BookingService
 
             $booking = Booking::create([
                 'booking_code' => 'WED-' . strtoupper(Str::random(8)),
+                'booking_group' => $data['booking_group'] ?? null,
                 'customer_id' => $customer->id,
                 'hall_id' => $hall->id,
                 'package_id' => $data['package_id'] ?? null,
                 'event_date' => $data['event_date'],
                 'time_slot' => $data['time_slot'],
+                'event_type' => $data['event_type'] ?? null,
+                'menu_name' => $data['menu_name'] ?? null,
                 'guest_count' => $data['guest_count'],
                 'venue_rent' => $venueRent,
                 'catering_cost' => $cateringCost,

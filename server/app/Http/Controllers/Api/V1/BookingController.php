@@ -64,11 +64,39 @@ class BookingController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
+        if ($request->has('days') && is_array($request->input('days'))) {
+            $validated = $request->validate([
+                'hall_id' => ['required', 'integer', 'exists:halls,id'],
+                'days' => ['required', 'array', 'min:1', 'max:10'],
+                'days.*.event_date' => ['required', 'date', 'after_or_equal:today'],
+                'days.*.time_slot' => ['required', 'in:day,evening'],
+                'days.*.guest_count' => ['required', 'integer', 'min:1'],
+                'days.*.event_type' => ['nullable', 'string', 'max:40'],
+                'days.*.menu_name' => ['nullable', 'string', 'max:120'],
+                'days.*.catering_cost' => ['nullable', 'numeric', 'min:0'],
+                'days.*.extras_cost' => ['nullable', 'numeric', 'min:0'],
+                'days.*.special_requests' => ['nullable', 'string', 'max:1000'],
+            ]);
+
+            $hall = Hall::findOrFail($validated['hall_id']);
+            $bookings = $this->bookingService->createMultiDayBookings($request->user(), $hall, $validated['days']);
+
+            return response()->json([
+                'message' => count($bookings) > 1
+                    ? count($bookings) . ' event days locked successfully. Complete advance payment to confirm.'
+                    : 'Slot held successfully. Complete advance payment before hold expiry to confirm.',
+                'booking' => $bookings[0],
+                'bookings' => $bookings,
+            ], 201);
+        }
+
         $validated = $request->validate([
             'hall_id' => ['required', 'integer', 'exists:halls,id'],
             'event_date' => ['required', 'date', 'after_or_equal:today'],
             'time_slot' => ['required', 'in:day,evening'],
             'guest_count' => ['required', 'integer', 'min:1'],
+            'event_type' => ['nullable', 'string', 'max:40'],
+            'menu_name' => ['nullable', 'string', 'max:120'],
             'package_id' => ['nullable', 'integer'],
             'catering_cost' => ['nullable', 'numeric', 'min:0'],
             'extras_cost' => ['nullable', 'numeric', 'min:0'],
@@ -81,6 +109,7 @@ class BookingController extends Controller
         return response()->json([
             'message' => 'Slot held successfully. Complete advance payment before hold expiry to confirm.',
             'booking' => $booking,
+            'bookings' => [$booking],
         ], 201);
     }
 
@@ -99,6 +128,8 @@ class BookingController extends Controller
 
         $validated = $request->validate([
             'guest_count' => ['sometimes', 'integer', 'min:1'],
+            'event_type' => ['sometimes', 'nullable', 'string', 'max:40'],
+            'menu_name' => ['sometimes', 'nullable', 'string', 'max:120'],
             'catering_cost' => ['sometimes', 'numeric', 'min:0'],
             'extras_cost' => ['sometimes', 'numeric', 'min:0'],
             'special_requests' => ['sometimes', 'nullable', 'string', 'max:1000'],
@@ -134,6 +165,12 @@ class BookingController extends Controller
         DB::transaction(function () use ($booking, $newGuests, $cateringCost, $extrasCost, $taxAmount, $totalAmount, $advanceAmount, $platformCommission, $ownerShare, $validated) {
             $booking->update([
                 'guest_count' => $newGuests,
+                'event_type' => array_key_exists('event_type', $validated)
+                    ? $validated['event_type']
+                    : $booking->event_type,
+                'menu_name' => array_key_exists('menu_name', $validated)
+                    ? $validated['menu_name']
+                    : $booking->menu_name,
                 'catering_cost' => $cateringCost,
                 'extras_cost' => $extrasCost,
                 'tax_amount' => $taxAmount,

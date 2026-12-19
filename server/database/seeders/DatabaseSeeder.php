@@ -50,7 +50,7 @@ class DatabaseSeeder extends Seeder
             PlatformSetting::setValue($key, $value, $admin->id);
         }
 
-        // 3. Approved Hall Owner + Venues + 3 Halls (M1 & M2)
+        // 3. Approved Hall Owner + Al Aroos Venue + Hall (M1 & M2)
         $owner = User::updateOrCreate(
             ['email' => 'owner@wedora.pk'],
             [
@@ -68,12 +68,12 @@ class DatabaseSeeder extends Seeder
             ['user_id' => $owner->id],
             [
                 'legal_name' => 'Ahmed Raza',
-                'business_name' => 'Al-Uroos Grand Venues',
+                'business_name' => 'Al Aroos Grand Venue',
                 'cnic' => '37405-1234567-1',
                 'contact_phone' => '+923001234567',
                 'address' => 'GT Road, Luxury District, Wah Cantt',
                 'city' => 'Wah Cantt',
-                'seating_capacity' => 950,
+                'seating_capacity' => 800,
                 'base_pricing' => 240000,
                 'facilities' => ['Central AC', 'Valet Parking', 'Bridal Suite', 'Backup Generator'],
                 'verification_status' => VendorProfile::STATUS_APPROVED,
@@ -81,12 +81,13 @@ class DatabaseSeeder extends Seeder
         );
 
         $venue = Venue::updateOrCreate(
-            ['vendor_profile_id' => $vendorProfile->id, 'name' => 'Al-Uroos Grand Venue'],
+            ['vendor_profile_id' => $vendorProfile->id],
             [
-                'description' => 'Premier luxury marriage halls and marquees in Wah Cantt & Islamabad.',
+                'name' => 'Al Aroos',
+                'description' => 'Premier luxury marriage hall & banquet destination in Wah Cantt featuring crystal chandeliers, grand bridal suite, valet parking, and curated Pakistani wedding menus.',
                 'address' => 'GT Road, Sector 4, Wah Cantt',
                 'city' => 'Wah Cantt',
-                'facilities' => ['Central AC', 'Valet Parking', 'Bridal Suite', 'Backup Generator'],
+                'facilities' => ['Central AC', 'Valet Parking', 'Bridal Suite', 'Backup Generator', 'Floral Stage', 'Dedicated Catering'],
                 'parking_info' => 'Valet parking for 300+ vehicles',
                 'contact_phone' => '+923001234567',
                 'terms' => '25% advance confirms date. Remaining balance due 7 days prior to event.',
@@ -94,92 +95,37 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        if ($venue->photos()->count() < 3) {
-            foreach ([1, 2, 3] as $order) {
-                VenuePhoto::firstOrCreate(
-                    ['venue_id' => $venue->id, 'sort_order' => $order],
-                    [
-                        'file_path' => '/images/wedora-hero.jpg',
-                        'caption' => "Al-Uroos Gallery #{$order}",
-                        'is_primary' => $order === 1,
-                    ]
-                );
-            }
+        $galleryPhotos = [
+            1 => ['/images/wedora-hero.jpg', 'Al Aroos Grand Ballroom'],
+            2 => ['https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1200&q=80', 'Al Aroos Crystal Chandelier Hall'],
+            3 => ['https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=1200&q=80', 'Al Aroos Reception & Dining Setup'],
+            4 => ['https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=1200&q=80', 'Al Aroos Floral Stage & Lighting'],
+        ];
+        foreach ($galleryPhotos as $order => [$path, $caption]) {
+            VenuePhoto::updateOrCreate(
+                ['venue_id' => $venue->id, 'sort_order' => $order],
+                [
+                    'file_path' => $path,
+                    'caption' => $caption,
+                    'is_primary' => $order === 1,
+                ]
+            );
         }
 
         $hall1 = Hall::updateOrCreate(
-            ['venue_id' => $venue->id, 'name' => 'Royal Grand Hall'],
+            ['venue_id' => $venue->id, 'name' => 'Al Aroos Grand Hall'],
             [
                 'type' => 'Hall',
-                'capacity' => 650,
+                'capacity' => 800,
                 'base_price' => 240000,
-                'description' => 'Crystal chandelier grand ballroom for weddings and receptions.',
+                'description' => 'Crystal chandelier grand ballroom for Mehndi, Baraat, Walima, and Birthday celebrations.',
                 'working_slots' => ['day', 'evening'],
                 'status' => Hall::STATUS_ACTIVE,
             ]
         );
 
-        $hall2 = Hall::updateOrCreate(
-            ['venue_id' => $venue->id, 'name' => 'Garden Paradise Marquee'],
-            [
-                'type' => 'Marquee',
-                'capacity' => 950,
-                'base_price' => 340000,
-                'description' => 'Spacious luxury marquee with floral garden entrance.',
-                'working_slots' => ['day', 'evening'],
-                'status' => Hall::STATUS_ACTIVE,
-            ]
-        );
-
-        Hall::updateOrCreate(
-            ['venue_id' => $venue->id, 'name' => 'The Elite Courtyard Lawn'],
-            [
-                'type' => 'Lawn',
-                'capacity' => 500,
-                'base_price' => 195000,
-                'description' => 'Open-air heritage lawn for Mehndi and evening celebrations.',
-                'working_slots' => ['day', 'evening'],
-                'status' => Hall::STATUS_ACTIVE,
-            ]
-        );
-
-        // 4. Pending Vendor Verification Request (for M9 Admin Queue demo)
-        $pendingOwner = User::updateOrCreate(
-            ['email' => 'pending@wedora.pk'],
-            [
-                'name' => 'Tariq Mehmood',
-                'phone' => '+923007654321',
-                'password' => 'Owner1234',
-                'role' => User::ROLE_OWNER,
-                'status' => User::STATUS_PENDING_VERIFICATION,
-                'city' => 'Rawalpindi',
-                'email_verified_at' => now(),
-            ]
-        );
-
-        $pendingProfile = VendorProfile::updateOrCreate(
-            ['user_id' => $pendingOwner->id],
-            [
-                'legal_name' => 'Tariq Mehmood',
-                'business_name' => 'Royal Events Marquee Co.',
-                'cnic' => '37405-9876543-1',
-                'contact_phone' => '+923007654321',
-                'address' => 'Bahria Town Phase 7, Rawalpindi',
-                'city' => 'Rawalpindi',
-                'seating_capacity' => 800,
-                'base_pricing' => 280000,
-                'facilities' => ['Parking', 'AC', 'Catering', 'Decoration'],
-                'verification_status' => VendorProfile::STATUS_SUBMITTED,
-            ]
-        );
-
-        VerificationRequest::firstOrCreate(
-            ['vendor_profile_id' => $pendingProfile->id, 'version' => 1],
-            [
-                'status' => VerificationRequest::STATUS_SUBMITTED,
-                'submitted_at' => now()->subMinutes(15),
-            ]
-        );
+        // Remove any other legacy demo halls under this venue
+        Hall::where('venue_id', $venue->id)->where('id', '!=', $hall1->id)->forceDelete();
 
         // 5. Verified Customer + Live Bookings & Calendar Entries (M6)
         $customer = User::updateOrCreate(
@@ -202,6 +148,8 @@ class DatabaseSeeder extends Seeder
                 'hall_id' => $hall1->id,
                 'event_date' => '2026-12-14',
                 'time_slot' => 'evening',
+                'event_type' => 'Baraat',
+                'menu_name' => 'Grand Baraat Dawat',
                 'guest_count' => 350,
                 'venue_rent' => 240000,
                 'catering_cost' => 360000,
@@ -232,34 +180,6 @@ class DatabaseSeeder extends Seeder
                 'accepted_at' => now()->subDay(),
                 'accepted_ip' => '127.0.0.1',
             ]
-        );
-
-        $b2 = Booking::firstOrCreate(
-            ['booking_code' => 'WED-4B19C7'],
-            [
-                'customer_id' => $customer->id,
-                'hall_id' => $hall2->id,
-                'event_date' => '2026-12-20',
-                'time_slot' => 'evening',
-                'guest_count' => 450,
-                'venue_rent' => 340000,
-                'catering_cost' => 60000,
-                'extras_cost' => 0,
-                'tax_amount' => 20000,
-                'total_amount' => 420000,
-                'advance_amount' => 105000,
-                'commission_rate' => 10,
-                'platform_commission' => 42000,
-                'owner_share' => 378000,
-                'status' => Booking::STATUS_PENDING_PAYMENT,
-                'hold_expires_at' => now()->addMinutes(30),
-                'special_requests' => 'Corporate Gala Dinner setup',
-            ]
-        );
-
-        CalendarEntry::updateOrCreate(
-            ['hall_id' => $hall2->id, 'entry_date' => '2026-12-20', 'slot' => 'evening'],
-            ['state' => CalendarEntry::STATE_HELD, 'booking_id' => $b2->id]
         );
 
         if (AuditLog::count() === 0) {

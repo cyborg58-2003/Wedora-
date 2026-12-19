@@ -117,10 +117,17 @@ a,
 }
 
 .apple-input:focus,
-.noir-input:focus {
+.apple-input:focus-visible,
+.noir-input:focus,
+.noir-input:focus-visible {
   border-color: #1d1d1f;
   box-shadow: 0 0 0 3px rgba(29, 29, 31, 0.08);
   outline: none;
+}
+
+.apple-input-error {
+  border-color: #e11d48 !important;
+  box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.1) !important;
 }
 
 /* Airbnb Rose Signature CTA */

@@ -28,97 +28,51 @@ import api from '../lib/api';
 import { getDashboardRoute, useAuth } from '../context/AuthContext';
 import { WedoraLogo } from '../components/DashboardShell';
 import HeroSearchBar from '../components/HeroSearchBar';
+import {
+  ADDON_SERVICES,
+  AL_AROOS_GALLERY,
+  CUSTOM_MENU_DISHES,
+  DEFAULT_AL_AROOS_VENUE,
+  EVENT_TYPES,
+  defaultMenuForEventType,
+  findMenuById,
+  getEventMenus,
+  resolveMediaUrl,
+} from '../lib/menus';
 
-const FEATURED_VENUES = [
-  {
-    id: 1,
-    name: 'Royal Grand Hall',
-    city: 'Wah Cantt',
-    category: 'Hall',
-    typeLabel: 'Grand Ballroom',
-    capacity: 650,
-    price: 240000,
-    rating: '4.94',
-    reviews: 128,
-    facilities: ['Central AC', 'Valet Parking', 'Bridal Suite', 'Backup Generator'],
-    badge: 'Guest Favorite',
-    image: '/images/wedora-hero.jpg',
-  },
-  {
-    id: 2,
-    name: 'Garden Paradise Marquee',
-    city: 'Islamabad',
-    category: 'Marquee',
-    typeLabel: 'Luxury Marquee',
-    capacity: 950,
-    price: 340000,
-    rating: '4.88',
-    reviews: 94,
-    facilities: ['Valet Parking', 'Floral Stage', 'Dedicated Catering', 'Security'],
-    badge: 'Top Rated',
-    image:
-      'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=1000&q=80',
-  },
-  {
-    id: 3,
-    name: 'The Elite Courtyard & Lawn',
-    city: 'Rawalpindi',
-    category: 'Lawn',
-    typeLabel: 'Heritage Lawn',
-    capacity: 500,
-    price: 195000,
-    rating: '4.85',
-    reviews: 76,
-    facilities: ['Open-Air Lighting', 'Parking', 'Sound System', 'Green Room'],
-    badge: 'Verified',
-    image:
-      'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=1000&q=80',
-  },
-];
+const FEATURED_VENUES = [DEFAULT_AL_AROOS_VENUE];
 
 const CATEGORIES = [
-  { id: 'All', label: 'All Venues', count: '840+', icon: Sparkles },
-  { id: 'Hall', label: 'Grand Ballrooms', count: '390', icon: Building2 },
-  { id: 'Marquee', label: 'Luxury Marquees', count: '285', icon: Tent },
-  { id: 'Lawn', label: 'Heritage Lawns', count: '165', icon: Trees },
+  { id: 'All', label: 'All Venues', count: '1', icon: Sparkles },
+  { id: 'Hall', label: 'Grand Ballrooms', count: '1', icon: Building2 },
 ];
 
-const MENU_TIERS = [
-  { id: 'silver', label: 'Silver Menu', perHead: 1650, desc: 'Biryani, Qorma, Naan, Raita & Kheer' },
-  { id: 'gold', label: 'Gold Menu', perHead: 2350, desc: 'Mutton Karahi, Live BBQ, Naan & 2 Desserts' },
-  { id: 'platinum', label: 'Platinum Royal', perHead: 3200, desc: 'Whole Mutton Roast, Live Grill, Mocktails & 4 Desserts' },
-];
-
-const EXTRA_SERVICES = [
-  { id: 'decor', label: 'Floral Stage & Walkway', desc: 'Fresh seasonal florals & backdrop', price: 85000 },
-  { id: 'sound', label: 'Concert Sound & Lighting', desc: 'Ambient uplighting & acoustic rig', price: 35000 },
-  { id: 'photo', label: 'Bridal Photo Lounge', desc: 'Curated studio backdrop & lighting', price: 25000 },
-];
+const EXTRA_SERVICES = ADDON_SERVICES;
 
 const TESTIMONIALS = [
   {
     id: 1,
     name: 'Ayesha & Usman Tariq',
-    role: 'Royal Grand Hall · Wah Cantt',
+    role: 'Al Aroos · Wah Cantt',
     initials: 'AU',
     quote:
-      'Comparing three marquees side by side with exact PKR totals and signing our digital contract online made wedding planning effortless.',
+      'Exploring Al Aroos visuals, checking live slots with exact PKR totals, and signing our digital contract online made wedding planning effortless.',
   },
   {
     id: 2,
     name: 'Ahmed Raza',
-    role: 'Owner · Al-Uroos Venues (3 Halls)',
+    role: 'Owner · Al Aroos Grand Venue',
     initials: 'AR',
     quote:
-      'Managing separate live calendars for our Ballroom and Marquee from one clean dashboard completely eliminated double-booking.',
+      'Managing our live event calendar and custom Mehndi, Baraat & Walima menus from one clean dashboard completely eliminated double-booking.',
   },
   {
     id: 3,
     name: 'Dr. Hina Salman',
-    role: 'Garden Paradise · Islamabad',
+    role: 'Al Aroos · Wah Cantt',
     initials: 'HS',
     quote:
-      'Every venue is CNIC and ownership verified. Having transparent cancellation terms right inside the contract gave our family complete peace of mind.',
+      'Every booking is CNIC and ownership verified. Having transparent cancellation terms right inside the contract gave our family complete peace of mind.',
   },
 ];
 
@@ -145,7 +99,10 @@ export default function HomePage() {
   // Live Event Budget Estimator (SRDS M5)
   const [estVenueId, setEstVenueId] = useState(1);
   const [estGuests, setEstGuests] = useState(350);
-  const [estTierId, setEstTierId] = useState('gold');
+  const [estEventType, setEstEventType] = useState('Baraat');
+  const [estMenuId, setEstMenuId] = useState(defaultMenuForEventType('Baraat'));
+  const [estUseCustom, setEstUseCustom] = useState(false);
+  const [estCustomDishes, setEstCustomDishes] = useState(['biryani', 'qorma', 'naan', 'dessert']);
   const [estExtras, setEstExtras] = useState(['decor']);
 
   useEffect(() => {
@@ -175,13 +132,16 @@ export default function HomePage() {
               city: v.city,
               category: v.halls?.[0]?.type || 'Hall',
               typeLabel: v.halls?.[0]?.type || 'Grand Hall',
-              capacity: v.halls?.[0]?.capacity || 500,
-              price: Number(v.halls?.[0]?.base_price || 220000),
+              capacity: v.halls?.[0]?.capacity || 800,
+              price: Number(v.halls?.[0]?.base_price || 240000),
               rating: '4.94',
-              reviews: 48 + i * 19,
-              facilities: v.facilities?.length ? v.facilities : ['Central AC', 'Parking', 'Generator'],
+              reviews: 128 + i * 19,
+              facilities: v.facilities?.length ? v.facilities : ['Central AC', 'Valet Parking', 'Backup Generator'],
               badge: 'Admin Verified',
-              image: FEATURED_VENUES[i % FEATURED_VENUES.length].image,
+              image: resolveMediaUrl(
+                v.photos?.[0]?.file_path,
+                AL_AROOS_GALLERY[i % AL_AROOS_GALLERY.length].url
+              ),
             }))
           );
         }
@@ -229,9 +189,17 @@ export default function HomePage() {
 
   // Live PKR Budget Formula (SRDS M5)
   const selectedVenue = venues.find((v) => v.id === estVenueId) || venues[0];
-  const selectedTier = MENU_TIERS.find((t) => t.id === estTierId) || MENU_TIERS[1];
+  const allEventMenus = getEventMenus();
+  const eventMenus = allEventMenus[estEventType] || allEventMenus.Baraat;
+  const selectedPresetMenu = findMenuById(estEventType, estMenuId);
+  const customPerHead = CUSTOM_MENU_DISHES.filter((d) => estCustomDishes.includes(d.id)).reduce(
+    (sum, d) => sum + d.perHead,
+    0
+  );
+  const activePerHead = estUseCustom ? customPerHead : selectedPresetMenu.perHead;
+  const activeMenuLabel = estUseCustom ? 'Custom Menu (By Yourself)' : selectedPresetMenu.label;
   const venueRent = selectedVenue.price;
-  const cateringCost = selectedTier.perHead * estGuests;
+  const cateringCost = activePerHead * estGuests;
   const extrasCost = EXTRA_SERVICES.filter((e) => estExtras.includes(e.id)).reduce(
     (sum, e) => sum + e.price,
     0
@@ -574,7 +542,8 @@ export default function HomePage() {
             return (
               <article
                 key={venue.id}
-                className="group flex flex-col overflow-hidden rounded-3xl bg-white transition-all duration-300"
+                onClick={() => navigate(`/venues/${venue.id}`)}
+                className="group flex cursor-pointer flex-col overflow-hidden rounded-3xl bg-white transition-all duration-300"
               >
                 {/* Edge-to-Edge 4:3 Rounded Photo Container */}
                 <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl bg-[#F5F5F7]">
@@ -586,43 +555,53 @@ export default function HomePage() {
                   />
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/15" />
 
-                  {/* Top Row: Guest Favorite Pill + Wishlist Heart */}
+                  {/* Top Row: Guest Favorite Pill + Wishlist Heart (Customer/Guest only) */}
                   <div className="absolute inset-x-3.5 top-3.5 flex items-center justify-between">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-[#1D1D1F] shadow-sm backdrop-blur">
                       <ShieldCheck className="h-3.5 w-3.5 text-[#E11D48]" />
                       {venue.badge}
                     </span>
-                    <button
-                      type="button"
-                      aria-label={isSaved ? 'Remove from wishlist' : 'Save to wishlist'}
-                      onClick={() => toggleSaved(venue.id)}
-                      className="flex h-9 w-9 items-center justify-center rounded-full bg-black/25 text-white backdrop-blur-md transition hover:scale-110 active:scale-95"
-                    >
-                      <Heart
-                        className={`h-4.5 w-4.5 transition ${
-                          isSaved ? 'fill-[#E11D48] text-[#E11D48]' : 'text-white'
-                        }`}
-                      />
-                    </button>
+                    {user?.role !== 'Owner' && (
+                      <button
+                        type="button"
+                        aria-label={isSaved ? 'Remove from wishlist' : 'Save to wishlist'}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleSaved(venue.id);
+                        }}
+                        className="flex h-9 w-9 items-center justify-center rounded-full bg-black/25 text-white backdrop-blur-md transition hover:scale-110 active:scale-95"
+                      >
+                        <Heart
+                          className={`h-4.5 w-4.5 transition ${
+                            isSaved ? 'fill-[#E11D48] text-[#E11D48]' : 'text-white'
+                          }`}
+                        />
+                      </button>
+                    )}
                   </div>
 
-                  {/* Bottom Row: Type Pill + Quick Compare Button */}
+                  {/* Bottom Row: Type Pill + Quick Compare Button (Customer/Guest only) */}
                   <div className="absolute inset-x-3.5 bottom-3.5 flex items-center justify-between">
                     <span className="rounded-full bg-black/45 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
                       {venue.typeLabel} · {venue.capacity} guests
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => toggleCompare(venue.id)}
-                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold backdrop-blur-md transition ${
-                        isCompared
-                          ? 'bg-[#E11D48] text-white'
-                          : 'bg-white/90 text-[#1D1D1F] hover:bg-white'
-                      }`}
-                    >
-                      <Scale className="h-3 w-3" />
-                      {isCompared ? 'Comparing' : 'Compare'}
-                    </button>
+                    {user?.role !== 'Owner' && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleCompare(venue.id);
+                        }}
+                        className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold backdrop-blur-md transition ${
+                          isCompared
+                            ? 'bg-[#E11D48] text-white'
+                            : 'bg-white/90 text-[#1D1D1F] hover:bg-white'
+                        }`}
+                      >
+                        <Scale className="h-3 w-3" />
+                        {isCompared ? 'Comparing' : 'Compare'}
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -664,17 +643,23 @@ export default function HomePage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() =>
-                        navigate('/bookings', {
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/venues/${venue.id}#book-section`, {
                           state: {
+                            focusSlots: true,
                             prefillDate: search.date || undefined,
                             prefillGuests: search.guests || undefined,
+                            prefillEventType: estEventType,
+                            prefillMenuId: estUseCustom ? 'custom' : estMenuId,
+                            prefillCustomDishes: estUseCustom ? estCustomDishes : [],
+                            prefillAddons: estExtras,
                           },
-                        })
-                      }
+                        });
+                      }}
                       className="inline-flex items-center gap-1 rounded-full bg-[#1D1D1F] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#E11D48]"
                     >
-                      Check slots
+                      {user?.role === 'Owner' ? 'Manage Venue' : 'Check slots'}
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     </button>
                   </div>
@@ -763,45 +748,135 @@ export default function HomePage() {
                 </div>
                 {capacityExceeded && (
                   <p className="mt-3 rounded-xl bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800">
-                    Exceeds {selectedVenue.name}&apos;s {selectedVenue.capacity}-guest capacity —
-                    consider Garden Paradise Marquee (950 max).
+                    Exceeds {selectedVenue.name}&apos;s {selectedVenue.capacity}-guest capacity.
                   </p>
                 )}
               </div>
 
-              {/* Step 3: Catering Menu Tier */}
+              {/* Step 3: Event Type & Menu (Event-Specific or Choose Menu by Yourself) */}
               <div className="apple-card p-6">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#6E6E73]">
-                  3. Catering Menu
-                </p>
-                <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                  {MENU_TIERS.map((tier) => {
-                    const active = estTierId === tier.id;
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#6E6E73]">
+                    3. Event Type &amp; Menu
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setEstUseCustom((v) => !v)}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition ${
+                      estUseCustom
+                        ? 'bg-[#E11D48] text-white'
+                        : 'bg-[#F5F5F7] text-[#1D1D1F] hover:bg-[#EBEBF0]'
+                    }`}
+                  >
+                    <SlidersHorizontal className="h-3 w-3" />
+                    {estUseCustom ? 'Using Custom Menu' : 'Choose Menu by Yourself'}
+                  </button>
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
+                  {EVENT_TYPES.map((type) => {
+                    const active = estEventType === type;
                     return (
                       <button
-                        key={tier.id}
+                        key={type}
                         type="button"
-                        onClick={() => setEstTierId(tier.id)}
-                        className={`rounded-2xl border p-4 text-left transition ${
+                        onClick={() => {
+                          setEstEventType(type);
+                          setEstUseCustom(false);
+                          setEstMenuId(defaultMenuForEventType(type));
+                        }}
+                        className={`rounded-xl px-2.5 py-2 text-xs font-bold transition ${
                           active
-                            ? 'border-[#E11D48] bg-[#FFF1F2] ring-1 ring-[#E11D48]'
-                            : 'border-[#E5E5EA] bg-white hover:border-[#1D1D1F]'
+                            ? 'bg-[#1D1D1F] text-white shadow-sm'
+                            : 'bg-[#F5F5F7] text-[#6E6E73] hover:text-[#1D1D1F]'
                         }`}
                       >
-                        <div className="flex items-center justify-between">
-                          <span className="text-sm font-bold text-[#1D1D1F]">{tier.label}</span>
-                          {active && <Check className="h-4 w-4 text-[#E11D48]" />}
-                        </div>
-                        <p className="mt-1 text-xs font-bold text-[#E11D48] tabular-nums">
-                          Rs. {tier.perHead.toLocaleString()} / head
-                        </p>
-                        <p className="mt-1.5 text-[11px] leading-relaxed text-[#6E6E73]">
-                          {tier.desc}
-                        </p>
+                        {type}
                       </button>
                     );
                   })}
                 </div>
+
+                {!estUseCustom ? (
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {eventMenus.map((m) => {
+                      const active = estMenuId === m.id;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => setEstMenuId(m.id)}
+                          className={`rounded-2xl border p-3.5 text-left transition ${
+                            active
+                              ? 'border-[#E11D48] bg-[#FFF1F2] ring-1 ring-[#E11D48]'
+                              : 'border-[#E5E5EA] bg-white hover:border-[#1D1D1F]'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-bold text-[#1D1D1F]">{m.label}</span>
+                            {active && <Check className="h-4 w-4 text-[#E11D48]" />}
+                          </div>
+                          <p className="mt-1 text-xs font-bold text-[#E11D48] tabular-nums">
+                            {m.perHead > 0 ? `Rs. ${m.perHead.toLocaleString()} / head` : 'Rs. 0 (Venue Only)'}
+                          </p>
+                          <p className="mt-1 text-[11px] leading-relaxed text-[#6E6E73]">
+                            {m.desc}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="mt-3 rounded-2xl border border-[#E11D48]/30 bg-[#FFF1F2]/40 p-4">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-bold text-[#1D1D1F]">
+                        Choose Your Own Dishes ({estEventType})
+                      </p>
+                      <span className="text-xs font-bold text-[#E11D48] tabular-nums">
+                        Rs. {customPerHead.toLocaleString()} / head
+                      </span>
+                    </div>
+                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                      {CUSTOM_MENU_DISHES.map((dish) => {
+                        const checked = estCustomDishes.includes(dish.id);
+                        return (
+                          <button
+                            key={dish.id}
+                            type="button"
+                            onClick={() =>
+                              setEstCustomDishes((prev) =>
+                                prev.includes(dish.id)
+                                  ? prev.filter((d) => d !== dish.id)
+                                  : [...prev, dish.id]
+                              )
+                            }
+                            className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left text-xs transition ${
+                              checked
+                                ? 'border-[#1D1D1F] bg-white font-semibold text-[#1D1D1F]'
+                                : 'border-[#E5E5EA] bg-white/70 text-[#6E6E73]'
+                            }`}
+                          >
+                            <span className="flex items-center gap-2">
+                              <span
+                                className={`flex h-4 w-4 items-center justify-center rounded-full border ${
+                                  checked
+                                    ? 'border-[#E11D48] bg-[#E11D48] text-white'
+                                    : 'border-[#D2D2D7]'
+                                }`}
+                              >
+                                {checked && <Check className="h-2.5 w-2.5" />}
+                              </span>
+                              {dish.label}
+                            </span>
+                            <span className="text-[11px] font-bold text-[#E11D48] tabular-nums">
+                              +{dish.perHead}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Step 4: Add-on Services */}
@@ -875,7 +950,7 @@ export default function HomePage() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-[#6E6E73]">
-                      {selectedTier.label} × {estGuests}
+                      {estEventType} · {activeMenuLabel} × {estGuests}
                     </span>
                     <span className="font-semibold text-[#1D1D1F] tabular-nums">
                       Rs. {cateringCost.toLocaleString()}
@@ -916,7 +991,19 @@ export default function HomePage() {
 
                 <button
                   type="button"
-                  onClick={() => navigate('/bookings')}
+                  onClick={() =>
+                    navigate(`/venues/${selectedVenue.id}#book-section`, {
+                      state: {
+                        focusSlots: true,
+                        prefillDate: search.date || undefined,
+                        prefillGuests: estGuests,
+                        prefillEventType: estEventType,
+                        prefillMenuId: estUseCustom ? 'custom' : estMenuId,
+                        prefillCustomDishes: estUseCustom ? estCustomDishes : [],
+                        prefillAddons: estExtras,
+                      },
+                    })
+                  }
                   className="btn-rose mt-6 flex w-full items-center justify-center gap-2"
                 >
                   <span>Lock Date &amp; Generate Contract</span>

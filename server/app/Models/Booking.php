@@ -18,11 +18,14 @@ class Booking extends Model
 
     protected $fillable = [
         'booking_code',
+        'booking_group',
         'customer_id',
         'hall_id',
         'package_id',
         'event_date',
         'time_slot',
+        'event_type',
+        'menu_name',
         'guest_count',
         'venue_rent',
         'catering_cost',

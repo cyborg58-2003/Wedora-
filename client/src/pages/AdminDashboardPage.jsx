@@ -21,6 +21,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import DashboardShell from '../components/DashboardShell';
+import ConfirmDialog from '../components/ConfirmDialog';
 import { useAuth } from '../context/AuthContext';
 import api from '../lib/api';
 
@@ -649,37 +650,16 @@ export default function AdminDashboardPage() {
                             {u.status === 'Suspended' ? 'Reactivate' : 'Suspend'}
                           </button>
 
-                          {isConfirming ? (
-                            <div className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 p-1 pl-3">
-                              <span className="text-[11px] font-bold text-rose-700">Delete?</span>
-                              <button
-                                type="button"
-                                disabled={deletingId === u.id}
-                                onClick={() => handleDeleteUser(u)}
-                                className="rounded-full bg-rose-600 px-3 py-1 text-[11px] font-bold text-white transition hover:bg-rose-700 disabled:opacity-50"
-                              >
-                                {deletingId === u.id ? '...' : 'Confirm'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteId(null)}
-                                className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1D1D1F] hover:bg-[#F5F5F7]"
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              aria-label={`Delete ${u.name}`}
-                              title="Delete account"
-                              onClick={() => setConfirmDeleteId(u.id)}
-                              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-rose-200 bg-white px-3.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-600 hover:text-white"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                              Delete
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            aria-label={`Delete ${u.name}`}
+                            title="Delete account"
+                            onClick={() => setConfirmDeleteId(u.id)}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-rose-200 bg-white px-3.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-600 hover:text-white"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete
+                          </button>
                         </>
                       )}
                     </div>
@@ -758,6 +738,25 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={Boolean(confirmDeleteId)}
+        variant="danger"
+        loading={Boolean(deletingId && deletingId === confirmDeleteId)}
+        title="Delete user account?"
+        description={(() => {
+          const target = usersList.find((x) => x.id === confirmDeleteId);
+          return target
+            ? `Are you sure you want to permanently delete ${target.name} (${target.email})? This action cannot be undone.`
+            : 'Are you sure you want to permanently delete this user account?';
+        })()}
+        confirmLabel="Yes, Delete User"
+        cancelLabel="Go Back"
+        onClose={() => setConfirmDeleteId(null)}
+        onConfirm={() => {
+          const target = usersList.find((x) => x.id === confirmDeleteId);
+          if (target) handleDeleteUser(target);
+        }}
+      />
     </DashboardShell>
   );
 }

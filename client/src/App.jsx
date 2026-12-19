@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { GuestOnlyRoute, ProtectedRoute } from './components/RouteGuards';
 import HomePage from './pages/HomePage';
+import VenueDetailPage from './pages/VenueDetailPage';
 import AuthPage from './pages/AuthPage';
 import OtpVerificationPage from './pages/OtpVerificationPage';
 import VendorVerificationPage from './pages/VendorVerificationPage';
@@ -13,6 +14,7 @@ export default function App() {
     <Routes>
       {/* Public Landing / Home Page */}
       <Route path="/" element={<HomePage />} />
+      <Route path="/venues/:id" element={<VenueDetailPage />} />
 
       {/* M1: Guest-Only Login & Registration */}
       <Route

@@ -19,7 +19,11 @@ export function AuthProvider({ children }) {
     }
   });
   const [token, setToken] = useState(() => localStorage.getItem('wedora_token'));
-  const [checking, setChecking] = useState(() => Boolean(localStorage.getItem('wedora_token')));
+  const [checking, setChecking] = useState(() => {
+    const hasToken = Boolean(localStorage.getItem('wedora_token'));
+    const hasUser = Boolean(localStorage.getItem('wedora_user'));
+    return hasToken && !hasUser;
+  });
   const [loading, setLoading] = useState(false);
 
   const clearSession = useCallback(() => {
@@ -40,7 +44,9 @@ export function AuthProvider({ children }) {
       setChecking(false);
       return;
     }
-    setChecking(true);
+    if (!localStorage.getItem('wedora_user')) {
+      setChecking(true);
+    }
     api
       .get('/profile')
       .then((res) => {

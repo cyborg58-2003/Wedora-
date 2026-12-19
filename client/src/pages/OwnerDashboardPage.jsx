@@ -15,94 +15,21 @@ import {
   ShieldCheck,
   Sparkles,
   Star,
+  UploadCloud,
   Wallet,
   X,
 } from 'lucide-react';
 import DashboardShell from '../components/DashboardShell';
+import AppleDatePicker from '../components/AppleDatePicker';
+import AppleSelect from '../components/AppleSelect';
 import { useAuth } from '../context/AuthContext';
 import api from '../lib/api';
+import { resolveMediaUrl } from '../lib/menus';
 
 const OWNER_NAV = [
   { to: '/owner', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/bookings', label: 'Bookings & Calendar', icon: CalendarCheck },
   { to: '/vendor-verification', label: 'Verification', icon: ShieldCheck },
-  { to: '/admin', label: 'Admin Panel', icon: BarChart3 },
-];
-
-const DEMO_HALLS = [
-  {
-    id: 1,
-    name: 'Royal Grand Hall',
-    venueName: 'Al-Uroos Grand Venue',
-    city: 'Wah Cantt, Pakistan',
-    type: 'Hall',
-    capacity: 650,
-    base_price: 240000,
-    status: 'Active',
-    rating: '4.9',
-    image: '/images/wedora-hero.jpg',
-  },
-  {
-    id: 2,
-    name: 'Garden Paradise Marquee',
-    venueName: 'Al-Uroos Grand Venue',
-    city: 'Wah Cantt, Pakistan',
-    type: 'Marquee',
-    capacity: 900,
-    base_price: 320000,
-    status: 'Active',
-    rating: '4.8',
-    image:
-      'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 3,
-    name: 'The Elite Ballroom',
-    venueName: 'Al-Uroos Grand Venue',
-    city: 'Islamabad, Pakistan',
-    type: 'Hall',
-    capacity: 450,
-    base_price: 195000,
-    status: 'Active',
-    rating: '4.9',
-    image:
-      'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=800&q=80',
-  },
-];
-
-const DEMO_BOOKINGS = [
-  {
-    id: 101,
-    customer: 'Ayesha Khan',
-    hall: 'Royal Grand Hall',
-    date: 'Dec 14, 2026',
-    amount: 'Rs. 630,000',
-    status: 'Confirmed',
-  },
-  {
-    id: 102,
-    customer: 'Hamza Ahmed',
-    hall: 'Garden Paradise',
-    date: 'Dec 20, 2026',
-    amount: 'Rs. 420,000',
-    status: 'Pending',
-  },
-  {
-    id: 103,
-    customer: 'Sarah Malik',
-    hall: 'The Elite Ballroom',
-    date: 'Dec 25, 2026',
-    amount: 'Rs. 510,000',
-    status: 'Confirmed',
-  },
-];
-
-const PERF_POINTS = [
-  { month: 'Aug', revenue: 'Rs. 1.2M', x: 20, y: 96 },
-  { month: 'Sep', revenue: 'Rs. 1.65M', x: 135, y: 74 },
-  { month: 'Oct', revenue: 'Rs. 2.1M', x: 255, y: 48 },
-  { month: 'Nov', revenue: 'Rs. 1.95M', x: 375, y: 56 },
-  { month: 'Dec', revenue: 'Rs. 2.45M', x: 485, y: 24 },
 ];
 
 const STATUS_BADGE = {
@@ -114,16 +41,49 @@ const STATUS_BADGE = {
 
 export default function OwnerDashboardPage() {
   const { user } = useAuth();
-  const [summary, setSummary] = useState({
-    halls_count: 3,
-    upcoming_bookings_count: 48,
-    earnings_summary: { confirmed_owner_share: 2450000 },
-    pending_actions: { pending_reschedules: 5 },
+  const [summary, setSummary] = useState(() => {
+    try {
+      const uid = JSON.parse(localStorage.getItem('wedora_user') || '{}')?.id || '0';
+      const cached = sessionStorage.getItem(`wedora_owner_summary_${uid}`);
+      if (cached) return JSON.parse(cached);
+    } catch {
+      // ignore
+    }
+    return {
+      halls_count: 0,
+      upcoming_bookings_count: 0,
+      earnings_summary: { confirmed_owner_share: 0, completed_owner_share: 0 },
+      pending_actions: { pending_reschedules: 0 },
+    };
   });
-  const [halls, setHalls] = useState(DEMO_HALLS);
-  const [bookings, setBookings] = useState(DEMO_BOOKINGS);
+  const [halls, setHalls] = useState(() => {
+    try {
+      const uid = JSON.parse(localStorage.getItem('wedora_user') || '{}')?.id || '0';
+      const cached = sessionStorage.getItem(`wedora_owner_halls_${uid}`);
+      return cached ? JSON.parse(cached) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [bookings, setBookings] = useState(() => {
+    try {
+      const uid = JSON.parse(localStorage.getItem('wedora_user') || '{}')?.id || '0';
+      const cached = sessionStorage.getItem(`wedora_owner_bookings_${uid}`);
+      return cached ? JSON.parse(cached) : [];
+    } catch {
+      return [];
+    }
+  });
   const [venues, setVenues] = useState([]);
-  const [activePoint, setActivePoint] = useState(PERF_POINTS[4]);
+  const [loading, setLoading] = useState(() => {
+    try {
+      const uid = JSON.parse(localStorage.getItem('wedora_user') || '{}')?.id || '0';
+      return !sessionStorage.getItem(`wedora_owner_summary_${uid}`);
+    } catch {
+      return true;
+    }
+  });
+  const [selectedMonthIdx, setSelectedMonthIdx] = useState(4);
   const [toast, setToast] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [editingHall, setEditingHall] = useState(null);
@@ -136,45 +96,55 @@ export default function OwnerDashboardPage() {
     capacity: '500',
     base_price: '220000',
   });
+  const [hallImageFile, setHallImageFile] = useState(null);
+  const [hallImagePreview, setHallImagePreview] = useState('/images/wedora-hero.jpg');
+  const [savingHall, setSavingHall] = useState(false);
 
   useEffect(() => {
-    api.get('/owner/dashboard').then((res) => res.data && setSummary(res.data)).catch(() => {});
+    if (!user?.id) return;
+    const uid = user.id;
+
     api
-      .get('/owner/venues')
+      .get('/owner/dashboard')
       .then((res) => {
-        const list = res.data?.data || [];
+        const data = res.data;
+        if (!data) return;
+        setSummary(data);
+
+        const list = data.venues || [];
         setVenues(list);
         const flatHalls = list.flatMap((v) =>
-          (v.halls || []).map((h, i) => ({
+          (v.halls || []).map((h) => ({
             ...h,
             venueName: v.name,
             city: v.city,
             rating: '4.9',
-            image: DEMO_HALLS[i % DEMO_HALLS.length].image,
+            image: resolveMediaUrl(v.photos?.[0]?.file_path),
           }))
         );
-        if (flatHalls.length > 0) setHalls(flatHalls);
-      })
-      .catch(() => {});
-    api
-      .get('/owner/bookings')
-      .then((res) => {
-        const rows = res.data?.data || [];
-        if (rows.length > 0) {
-          setBookings(
-            rows.slice(0, 5).map((b) => ({
-              id: b.id,
-              customer: b.customer?.name || 'Customer',
-              hall: b.hall?.name || 'Hall',
-              date: b.event_date,
-              amount: `Rs. ${Number(b.total_amount).toLocaleString()}`,
-              status: b.status,
-            }))
-          );
+        setHalls(flatHalls);
+
+        const mappedBookings = (data.recent_bookings || []).map((b) => ({
+          id: b.id,
+          customer: b.customer?.name || 'Customer',
+          hall: b.hall?.name || 'Hall',
+          date: b.event_date,
+          amount: `Rs. ${Number(b.owner_share ?? b.total_amount).toLocaleString()}`,
+          status: b.status,
+        }));
+        setBookings(mappedBookings);
+
+        try {
+          sessionStorage.setItem(`wedora_owner_summary_${uid}`, JSON.stringify(data));
+          sessionStorage.setItem(`wedora_owner_halls_${uid}`, JSON.stringify(flatHalls));
+          sessionStorage.setItem(`wedora_owner_bookings_${uid}`, JSON.stringify(mappedBookings));
+        } catch {
+          // ignore
         }
       })
-      .catch(() => {});
-  }, []);
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [user?.id]);
 
   const toggleHallStatus = async (hall) => {
     const nextStatus = hall.status === 'Active' ? 'Inactive' : 'Active';
@@ -191,6 +161,8 @@ export default function OwnerDashboardPage() {
     setEditingHall(null);
     setModalError('');
     setHallForm({ name: '', type: 'Marquee', capacity: '500', base_price: '220000' });
+    setHallImageFile(null);
+    setHallImagePreview('/images/wedora-hero.jpg');
     setShowModal(true);
   };
 
@@ -203,13 +175,57 @@ export default function OwnerDashboardPage() {
       capacity: String(hall.capacity || 500),
       base_price: String(hall.base_price || 220000),
     });
+    setHallImageFile(null);
+    setHallImagePreview(resolveMediaUrl(hall.image));
     setShowModal(true);
   };
+
+  const todayIso = new Date().toISOString().slice(0, 10);
 
   const handleSaveHall = async (e) => {
     e.preventDefault();
     setModalError('');
+    if (!hallForm.name.trim()) {
+      setModalError('Hall Name is required.');
+      return;
+    }
+    const cap = Number(hallForm.capacity);
+    const price = Number(hallForm.base_price);
+    if (!hallForm.capacity || Number.isNaN(cap) || cap < 20) {
+      setModalError('Capacity must be at least 20 guests (negative or zero values are not allowed).');
+      return;
+    }
+    if (!hallForm.base_price || Number.isNaN(price) || price < 1000) {
+      setModalError('Base price must be at least Rs. 1,000 (negative values are not allowed).');
+      return;
+    }
+
+    setSavingHall(true);
     try {
+      const targetVenueId = editingHall?.venue_id || venues[0]?.id;
+      let uploadedImageUrl = null;
+
+      if (hallImageFile && targetVenueId) {
+        const fd = new FormData();
+        fd.append('photos[]', hallImageFile);
+        fd.append('captions[]', `${hallForm.name.trim()} Photo`);
+        const photoRes = await api.post(`/owner/venues/${targetVenueId}/photos`, fd, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        const newPhoto = photoRes.data?.photos?.[0];
+        if (newPhoto) {
+          uploadedImageUrl = resolveMediaUrl(newPhoto.file_path);
+          const existingIds = (venues.find((v) => v.id === targetVenueId)?.photos || []).map(
+            (p) => p.id
+          );
+          await api
+            .put(`/owner/venues/${targetVenueId}/photos/reorder`, {
+              photo_ids: [newPhoto.id, ...existingIds.filter((id) => id !== newPhoto.id)],
+            })
+            .catch(() => {});
+        }
+      }
+
       if (editingHall) {
         const res = await api.put(`/owner/halls/${editingHall.id}`, {
           name: hallForm.name,
@@ -218,44 +234,71 @@ export default function OwnerDashboardPage() {
           base_price: Number(hallForm.base_price),
         });
         const updated = res.data.hall;
-        setHalls((prev) =>
-          prev.map((h) => (h.id === editingHall.id ? { ...h, ...updated } : h))
-        );
+        setHalls((prev) => {
+          const next = prev.map((h) =>
+            h.id === editingHall.id
+              ? { ...h, ...updated, image: uploadedImageUrl || h.image }
+              : h
+          );
+          if (user?.id) {
+            try {
+              sessionStorage.setItem(`wedora_owner_halls_${user.id}`, JSON.stringify(next));
+            } catch {
+              // ignore
+            }
+          }
+          return next;
+        });
         setToast(res.data.message || `Updated "${hallForm.name}" successfully.`);
-      } else {
-        const targetVenueId = venues[0]?.id;
-        if (targetVenueId) {
-          const res = await api.post(`/owner/venues/${targetVenueId}/halls`, {
-            name: hallForm.name,
-            type: hallForm.type,
-            capacity: Number(hallForm.capacity),
-            base_price: Number(hallForm.base_price),
-            working_slots: ['day', 'evening'],
-          });
-          setHalls((prev) => [
+      } else if (targetVenueId) {
+        const res = await api.post(`/owner/venues/${targetVenueId}/halls`, {
+          name: hallForm.name,
+          type: hallForm.type,
+          capacity: Number(hallForm.capacity),
+          base_price: Number(hallForm.base_price),
+          working_slots: ['day', 'evening'],
+        });
+        setHalls((prev) => {
+          const next = [
             {
               ...res.data.hall,
-              venueName: venues[0].name,
-              city: venues[0].city,
+              venueName: venues[0]?.name || 'Al Aroos',
+              city: venues[0]?.city || 'Wah Cantt',
               rating: '5.0',
-              image: DEMO_HALLS[0].image,
+              image: uploadedImageUrl || '/images/wedora-hero.jpg',
             },
             ...prev,
-          ]);
-        }
+          ];
+          if (user?.id) {
+            try {
+              sessionStorage.setItem(`wedora_owner_halls_${user.id}`, JSON.stringify(next));
+            } catch {
+              // ignore
+            }
+          }
+          return next;
+        });
         setToast(`Added "${hallForm.name}" to your venue portfolio.`);
       }
       setHallForm({ name: '', type: 'Marquee', capacity: '500', base_price: '220000' });
+      setHallImageFile(null);
       setEditingHall(null);
       setShowModal(false);
     } catch (err) {
       setModalError(err.response?.data?.message || 'Could not save hall.');
+    } finally {
+      setSavingHall(false);
     }
   };
 
   const handleBlockDate = async (e) => {
     e.preventDefault();
     if (!blockingHall) return;
+    setModalError('');
+    if (!blockForm.date || blockForm.date < todayIso) {
+      setModalError(`Past dates cannot be blocked. Please select today (${todayIso}) or later.`);
+      return;
+    }
     try {
       await api.post(`/owner/halls/${blockingHall.id}/block-dates`, {
         dates: [{ date: blockForm.date, slot: blockForm.slot }],
@@ -277,23 +320,40 @@ export default function OwnerDashboardPage() {
     },
     {
       label: 'Total Bookings',
-      value: summary.upcoming_bookings_count ?? 48,
+      value: summary.upcoming_bookings_count ?? 0,
       icon: CalendarCheck,
       chip: 'bg-indigo-50 text-indigo-600',
     },
     {
       label: 'Monthly Earnings',
-      value: `Rs. ${Number(summary.earnings_summary?.confirmed_owner_share || 2450000).toLocaleString()}`,
+      value: `Rs. ${Number(summary.earnings_summary?.confirmed_owner_share || 0).toLocaleString()}`,
       icon: Wallet,
       chip: 'bg-emerald-50 text-emerald-600',
     },
     {
       label: 'Pending Actions',
-      value: summary.pending_actions?.pending_reschedules ?? 5,
+      value: summary.pending_actions?.pending_reschedules ?? 0,
       icon: Clock,
       chip: 'bg-amber-50 text-amber-600',
     },
   ];
+
+  const ownerEarnings = Number(summary.earnings_summary?.confirmed_owner_share || 0) +
+    Number(summary.earnings_summary?.completed_owner_share || 0);
+
+  const perfPoints = [
+    { month: 'Aug', revenue: 'Rs. 0', x: 20, y: 110 },
+    { month: 'Sep', revenue: 'Rs. 0', x: 135, y: 110 },
+    { month: 'Oct', revenue: 'Rs. 0', x: 255, y: 110 },
+    { month: 'Nov', revenue: 'Rs. 0', x: 375, y: 110 },
+    {
+      month: 'Dec',
+      revenue: `Rs. ${ownerEarnings.toLocaleString()}`,
+      x: 485,
+      y: ownerEarnings > 0 ? 28 : 110,
+    },
+  ];
+  const activePoint = perfPoints[selectedMonthIdx] || perfPoints[4];
 
   return (
     <DashboardShell
@@ -352,7 +412,11 @@ export default function OwnerDashboardPage() {
               </div>
             </div>
             <p className="mt-3 font-display text-2xl font-extrabold text-[#1D1D1F] tabular-nums sm:text-3xl">
-              {value}
+              {loading ? (
+                <span className="inline-block h-8 w-24 animate-pulse rounded-xl bg-[#F0F0F2]" />
+              ) : (
+                value
+              )}
             </p>
           </div>
         ))}
@@ -376,7 +440,27 @@ export default function OwnerDashboardPage() {
             </div>
 
             <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {halls.map((hall) => {
+              {loading && halls.length === 0 ? (
+                Array.from({ length: 2 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="overflow-hidden rounded-2xl border border-black/[0.06] bg-white p-4"
+                  >
+                    <div className="aspect-[4/3] animate-pulse rounded-xl bg-[#F0F0F2]" />
+                    <div className="mt-3 h-4 w-2/3 animate-pulse rounded-full bg-[#F0F0F2]" />
+                    <div className="mt-2 h-3 w-1/2 animate-pulse rounded-full bg-[#F0F0F2]" />
+                  </div>
+                ))
+              ) : halls.length === 0 ? (
+                <div className="col-span-full rounded-2xl border border-dashed border-[#D2D2D7] bg-[#F5F5F7]/60 p-8 text-center">
+                  <Building2 className="mx-auto h-8 w-8 text-[#86868B]" />
+                  <p className="mt-2 text-sm font-bold text-[#1D1D1F]">No halls listed yet</p>
+                  <p className="mt-1 text-xs text-[#6E6E73]">
+                    Only halls created under your account appear here. Click &ldquo;Add New Hall&rdquo; to publish your first hall.
+                  </p>
+                </div>
+              ) : (
+                halls.map((hall) => {
                 const isActive = hall.status === 'Active';
                 return (
                   <div
@@ -464,7 +548,8 @@ export default function OwnerDashboardPage() {
                     </div>
                   </div>
                 );
-              })}
+              })
+              )}
             </div>
           </div>
 
@@ -511,14 +596,14 @@ export default function OwnerDashboardPage() {
                 strokeWidth="2.8"
                 strokeLinecap="round"
               />
-              {PERF_POINTS.map((pt) => {
+              {perfPoints.map((pt, idx) => {
                 const selected = activePoint.month === pt.month;
                 return (
                   <g
                     key={pt.month}
                     className="cursor-pointer"
-                    onMouseEnter={() => setActivePoint(pt)}
-                    onClick={() => setActivePoint(pt)}
+                    onMouseEnter={() => setSelectedMonthIdx(idx)}
+                    onClick={() => setSelectedMonthIdx(idx)}
                   >
                     <circle cx={pt.x} cy={pt.y} r="14" fill="transparent" />
                     <circle
@@ -555,7 +640,22 @@ export default function OwnerDashboardPage() {
             </div>
 
             <div className="mt-4 divide-y divide-[#F0F0F2]">
-              {bookings.map((b) => (
+              {loading && bookings.length === 0 ? (
+                Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="flex items-center justify-between gap-3 py-3.5">
+                    <div className="space-y-2">
+                      <div className="h-3.5 w-28 animate-pulse rounded-full bg-[#F0F0F2]" />
+                      <div className="h-3 w-36 animate-pulse rounded-full bg-[#F0F0F2]" />
+                    </div>
+                    <div className="h-6 w-16 animate-pulse rounded-full bg-[#F0F0F2]" />
+                  </div>
+                ))
+              ) : bookings.length === 0 ? (
+                <div className="py-8 text-center text-xs text-[#6E6E73]">
+                  No bookings yet for your halls.
+                </div>
+              ) : (
+                bookings.map((b) => (
                 <div key={b.id} className="flex items-center justify-between gap-3 py-3.5">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold text-[#1D1D1F]">{b.customer}</p>
@@ -574,7 +674,8 @@ export default function OwnerDashboardPage() {
                     </span>
                   </div>
                 </div>
-              ))}
+              ))
+              )}
             </div>
           </div>
 
@@ -632,6 +733,45 @@ export default function OwnerDashboardPage() {
               </div>
             )}
             <form onSubmit={handleSaveHall} className="mt-5 space-y-4">
+              {/* Hall Photo Preview & Upload */}
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                  Hall Photo
+                </label>
+                <div className="flex items-center gap-3.5 rounded-2xl border border-[#E5E5EA] bg-[#F5F5F7]/60 p-2.5">
+                  <img
+                    src={hallImagePreview}
+                    alt="Hall preview"
+                    className="h-16 w-22 shrink-0 rounded-xl object-cover bg-white"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <label
+                      htmlFor="nh-photo"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#1D1D1F] shadow-xs ring-1 ring-black/[0.08] transition hover:bg-[#1D1D1F] hover:text-white"
+                    >
+                      <UploadCloud className="h-3.5 w-3.5" />
+                      {hallImageFile ? 'Change Selected Photo' : 'Change Hall Photo'}
+                    </label>
+                    <input
+                      id="nh-photo"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          setHallImageFile(file);
+                          setHallImagePreview(URL.createObjectURL(file));
+                        }
+                      }}
+                    />
+                    <p className="mt-1 truncate text-[10px] text-[#6E6E73]">
+                      {hallImageFile ? hallImageFile.name : 'JPG or PNG (max 5 MB)'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
               <div>
                 <label htmlFor="nh-name" className="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
                   Hall Name *
@@ -650,16 +790,16 @@ export default function OwnerDashboardPage() {
                   <label htmlFor="nh-type" className="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
                     Type *
                   </label>
-                  <select
+                  <AppleSelect
                     id="nh-type"
                     value={hallForm.type}
-                    onChange={(e) => setHallForm({ ...hallForm, type: e.target.value })}
-                    className="apple-input w-full px-3"
-                  >
-                    <option value="Hall">Hall</option>
-                    <option value="Marquee">Marquee</option>
-                    <option value="Lawn">Lawn</option>
-                  </select>
+                    onChange={(val) => setHallForm({ ...hallForm, type: val })}
+                    options={[
+                      { value: 'Hall', label: 'Hall' },
+                      { value: 'Marquee', label: 'Marquee' },
+                      { value: 'Lawn', label: 'Lawn' },
+                    ]}
+                  />
                 </div>
                 <div>
                   <label htmlFor="nh-cap" className="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
@@ -671,8 +811,16 @@ export default function OwnerDashboardPage() {
                     type="number"
                     min={20}
                     value={hallForm.capacity}
-                    onChange={(e) => setHallForm({ ...hallForm, capacity: e.target.value })}
-                    className="apple-input w-full px-3.5 tabular-nums"
+                    onKeyDown={(e) => {
+                      if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                    }}
+                    onChange={(e) => {
+                      if (e.target.value.startsWith('-')) return;
+                      setHallForm({ ...hallForm, capacity: e.target.value });
+                    }}
+                    className={`apple-input w-full px-3.5 tabular-nums ${
+                      !hallForm.capacity || Number(hallForm.capacity) < 20 ? 'apple-input-error' : ''
+                    }`}
                   />
                 </div>
               </div>
@@ -686,8 +834,16 @@ export default function OwnerDashboardPage() {
                   type="number"
                   min={1000}
                   value={hallForm.base_price}
-                  onChange={(e) => setHallForm({ ...hallForm, base_price: e.target.value })}
-                  className="apple-input w-full px-3.5 tabular-nums"
+                  onKeyDown={(e) => {
+                    if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                  }}
+                  onChange={(e) => {
+                    if (e.target.value.startsWith('-')) return;
+                    setHallForm({ ...hallForm, base_price: e.target.value });
+                  }}
+                  className={`apple-input w-full px-3.5 tabular-nums ${
+                    !hallForm.base_price || Number(hallForm.base_price) < 1000 ? 'apple-input-error' : ''
+                  }`}
                 />
               </div>
               <button type="submit" className="btn-rose w-full">
@@ -725,24 +881,23 @@ export default function OwnerDashboardPage() {
             <form onSubmit={handleBlockDate} className="mt-4 space-y-3.5">
               <div>
                 <label className="mb-1 block text-xs font-semibold">Date to Block *</label>
-                <input
-                  required
-                  type="date"
+                <AppleDatePicker
+                  minDate={todayIso}
                   value={blockForm.date}
-                  onChange={(e) => setBlockForm({ ...blockForm, date: e.target.value })}
-                  className="apple-input w-full px-3"
+                  error={blockForm.date < todayIso}
+                  onChange={(val) => setBlockForm({ ...blockForm, date: val })}
                 />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold">Slot *</label>
-                <select
+                <AppleSelect
                   value={blockForm.slot}
-                  onChange={(e) => setBlockForm({ ...blockForm, slot: e.target.value })}
-                  className="apple-input w-full px-3"
-                >
-                  <option value="day">Day</option>
-                  <option value="evening">Evening</option>
-                </select>
+                  onChange={(val) => setBlockForm({ ...blockForm, slot: val })}
+                  options={[
+                    { value: 'day', label: 'Day (Lunch)' },
+                    { value: 'evening', label: 'Evening (Dinner)' },
+                  ]}
+                />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold">Reason</label>

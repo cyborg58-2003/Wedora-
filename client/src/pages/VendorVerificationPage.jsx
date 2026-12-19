@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import api from '../lib/api';
-import { WedoraLogo } from '../components/DashboardShell';
+import DashboardShell from '../components/DashboardShell';
 
 const ALL_FACILITIES = ['Parking', 'AC', 'Catering', 'Decoration', 'WiFi', 'Generator', 'Valet'];
 
@@ -100,19 +100,8 @@ export default function VendorVerificationPage() {
   };
 
   return (
-    <div className="min-h-dvh bg-[#F5F5F7] pb-16 text-[#1D1D1F]">
-      <header className="sticky top-0 z-30 border-b border-black/[0.06] bg-white/85 backdrop-blur-2xl">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-5">
-          <Link to="/">
-            <WedoraLogo />
-          </Link>
-          <Link to="/owner" className="btn-secondary inline-flex h-10 min-h-0 items-center px-5 text-xs">
-            Host Dashboard
-          </Link>
-        </div>
-      </header>
-
-      <div className="mx-auto max-w-3xl px-4 pt-10">
+    <DashboardShell navItems={[]} roleLabel="Verification" searchPlaceholder="Search or press ⌘K...">
+      <div className="mx-auto max-w-3xl pb-12 pt-2">
         <div className="mb-6">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF1F2] px-3 py-1 text-xs font-bold text-[#E11D48]">
             <ShieldCheck className="h-3.5 w-3.5" /> Partner Onboarding · Module M1
@@ -363,6 +352,6 @@ export default function VendorVerificationPage() {
           </button>
         </form>
       </div>
-    </div>
+    </DashboardShell>
   );
 }

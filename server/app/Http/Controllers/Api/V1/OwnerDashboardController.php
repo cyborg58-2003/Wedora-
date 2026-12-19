@@ -27,11 +27,34 @@ class OwnerDashboardController extends Controller
                 'upcoming_bookings_count' => 0,
                 'pending_actions' => ['submit_verification' => true],
                 'earnings_summary' => ['confirmed_owner_share' => 0, 'completed_owner_share' => 0],
+                'venues' => [],
+                'recent_bookings' => [],
             ]);
         }
 
-        $venueIds = $profile->venues()->pluck('id');
-        $hallIds = Hall::whereIn('venue_id', $venueIds)->pluck('id');
+        $venues = $profile->venues()->with(['photos', 'halls'])->latest()->get();
+        $venueIds = $venues->pluck('id');
+        $hallIds = $venues->flatMap(fn ($v) => $v->halls->pluck('id'));
+
+        if ($hallIds->isEmpty()) {
+            return response()->json([
+                'verification_status' => $profile->verification_status,
+                'venues_count' => $venueIds->count(),
+                'halls_count' => 0,
+                'upcoming_bookings_count' => 0,
+                'pending_actions' => [
+                    'verification_pending' => !$profile->isApproved(),
+                    'pending_reschedules' => 0,
+                ],
+                'earnings_summary' => [
+                    'currency' => 'PKR',
+                    'confirmed_owner_share' => 0,
+                    'completed_owner_share' => 0,
+                ],
+                'venues' => $venues,
+                'recent_bookings' => [],
+            ]);
+        }
 
         $upcomingBookings = Booking::whereIn('hall_id', $hallIds)
             ->whereIn('status', [Booking::STATUS_PENDING_PAYMENT, Booking::STATUS_CONFIRMED])
@@ -51,6 +74,15 @@ class OwnerDashboardController extends Controller
             ->where('status', Booking::STATUS_COMPLETED)
             ->sum('owner_share');
 
+        $recentBookings = Booking::with([
+            'hall:id,venue_id,name',
+            'customer:id,name',
+        ])
+            ->whereIn('hall_id', $hallIds)
+            ->latest()
+            ->limit(5)
+            ->get();
+
         return response()->json([
             'verification_status' => $profile->verification_status,
             'venues_count' => $venueIds->count(),
@@ -65,6 +97,8 @@ class OwnerDashboardController extends Controller
                 'confirmed_owner_share' => round($confirmedEarnings, 2),
                 'completed_owner_share' => round($completedEarnings, 2),
             ],
+            'venues' => $venues,
+            'recent_bookings' => $recentBookings,
         ]);
     }
 
