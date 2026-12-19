@@ -123,6 +123,7 @@ export default function AppleDatePicker({
       {open && (
         <div
           role="dialog"
+          aria-modal="true"
           aria-label="Choose date"
           className={`animate-scale-in absolute top-full z-50 mt-2 w-[300px] rounded-3xl border border-black/[0.08] bg-white p-4 shadow-[0_24px_64px_rgba(0,0,0,0.18)] ${
             align === 'right' ? 'right-0' : 'left-0'

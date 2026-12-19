@@ -694,8 +694,15 @@ export default function AdminDashboardPage() {
                 <input
                   id={`set-${key}`}
                   type="number"
+                  min={0}
                   value={settings[key]}
-                  onChange={(e) => setSettings({ ...settings, [key]: e.target.value })}
+                  onKeyDown={(e) => {
+                    if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                  }}
+                  onChange={(e) => {
+                    if (e.target.value.startsWith('-')) return;
+                    setSettings({ ...settings, [key]: e.target.value });
+                  }}
                   className="apple-input w-full px-3.5 tabular-nums"
                 />
               </div>
