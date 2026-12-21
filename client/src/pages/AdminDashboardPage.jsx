@@ -751,7 +751,7 @@ export default function AdminDashboardPage() {
         loading={Boolean(deletingId && deletingId === confirmDeleteId)}
         title="Delete user account?"
         description={(() => {
-          const target = usersList.find((x) => x.id === confirmDeleteId);
+          const target = users.find((x) => x.id === confirmDeleteId);
           return target
             ? `Are you sure you want to permanently delete ${target.name} (${target.email})? This action cannot be undone.`
             : 'Are you sure you want to permanently delete this user account?';
@@ -760,7 +760,7 @@ export default function AdminDashboardPage() {
         cancelLabel="Go Back"
         onClose={() => setConfirmDeleteId(null)}
         onConfirm={() => {
-          const target = usersList.find((x) => x.id === confirmDeleteId);
+          const target = users.find((x) => x.id === confirmDeleteId);
           if (target) handleDeleteUser(target);
         }}
       />
