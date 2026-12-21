@@ -84,7 +84,18 @@ export default function HomePage() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState('All');
-  const [venues, setVenues] = useState(FEATURED_VENUES);
+  const [venues, setVenues] = useState(() => {
+    try {
+      const cached = sessionStorage.getItem('wedora_public_venues');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return FEATURED_VENUES;
+  });
   const [savedIds, setSavedIds] = useState([1]);
   const [compareIds, setCompareIds] = useState([]);
   const [showCompareModal, setShowCompareModal] = useState(false);
@@ -125,26 +136,30 @@ export default function HomePage() {
       .then((res) => {
         const rows = res.data?.data || [];
         if (rows.length > 0) {
-          setVenues(
-            rows.slice(0, 6).map((v, i) => ({
-              id: v.id,
-              name: v.halls?.[0]?.name || v.name,
-              venueName: v.name,
-              city: v.city,
-              category: v.halls?.[0]?.type || 'Hall',
-              typeLabel: v.halls?.[0]?.type || 'Grand Hall',
-              capacity: v.halls?.[0]?.capacity || 800,
-              price: Number(v.halls?.[0]?.base_price || 240000),
-              rating: '4.94',
-              reviews: 128 + i * 19,
-              facilities: v.facilities?.length ? v.facilities : ['Central AC', 'Valet Parking', 'Backup Generator'],
-              badge: 'Admin Verified',
-              image: resolveMediaUrl(
-                v.photos?.[0]?.file_path,
-                AL_AROOS_GALLERY[i % AL_AROOS_GALLERY.length].url
-              ),
-            }))
-          );
+          const mapped = rows.slice(0, 6).map((v, i) => ({
+            id: v.id,
+            name: v.halls?.[0]?.name || v.name,
+            venueName: v.name,
+            city: v.city,
+            category: v.halls?.[0]?.type || 'Hall',
+            typeLabel: v.halls?.[0]?.type || 'Grand Hall',
+            capacity: v.halls?.[0]?.capacity || 800,
+            price: Number(v.halls?.[0]?.base_price || 240000),
+            rating: '4.94',
+            reviews: 128 + i * 19,
+            facilities: v.facilities?.length ? v.facilities : ['Central AC', 'Valet Parking', 'Backup Generator'],
+            badge: 'Admin Verified',
+            image: resolveMediaUrl(
+              v.photos?.[0]?.file_path,
+              AL_AROOS_GALLERY[i % AL_AROOS_GALLERY.length].url
+            ),
+          }));
+          setVenues(mapped);
+          try {
+            sessionStorage.setItem('wedora_public_venues', JSON.stringify(mapped));
+          } catch {
+            // ignore
+          }
         }
       })
       .catch(() => {});

@@ -90,7 +90,15 @@ export default function VenueDetailPage() {
   const initialDate =
     navState.prefillDate && navState.prefillDate >= todayIso ? navState.prefillDate : todayIso;
 
-  const [venue, setVenue] = useState(DEFAULT_AL_AROOS_VENUE);
+  const [venue, setVenue] = useState(() => {
+    try {
+      const cached = sessionStorage.getItem(`wedora_venue_${id || 1}`);
+      if (cached) return JSON.parse(cached);
+    } catch {
+      // ignore
+    }
+    return DEFAULT_AL_AROOS_VENUE;
+  });
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
@@ -154,7 +162,7 @@ export default function VenueDetailPage() {
               : AL_AROOS_GALLERY;
 
           const halls = v.halls?.length ? v.halls : DEFAULT_AL_AROOS_VENUE.halls;
-          setVenue({
+          const nextVenue = {
             ...DEFAULT_AL_AROOS_VENUE,
             ...v,
             price: Number(halls[0]?.base_price || 240000),
@@ -163,7 +171,13 @@ export default function VenueDetailPage() {
             images: photos,
             image: photos[0]?.url || DEFAULT_AL_AROOS_VENUE.image,
             halls,
-          });
+          };
+          setVenue(nextVenue);
+          try {
+            sessionStorage.setItem(`wedora_venue_${venueId}`, JSON.stringify(nextVenue));
+          } catch {
+            // ignore
+          }
           if (halls[0]?.id) {
             setSelectedHallId(halls[0].id);
           }

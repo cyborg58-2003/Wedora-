@@ -156,7 +156,7 @@ export const AL_AROOS_GALLERY = [
 
 export const DEFAULT_AL_AROOS_VENUE = {
   id: 1,
-  name: 'Al Uroos',
+  name: 'Al Uroos Grand Hall',
   city: 'Wah Cantt',
   address: 'GT Road, Sector 4, Wah Cantt',
   category: 'Hall',
