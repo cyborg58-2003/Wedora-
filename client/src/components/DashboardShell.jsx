@@ -44,20 +44,20 @@ const ROLE_NAV = {
   ],
   Customer: [
     { to: '/', label: 'Explore Venues', icon: Compass },
-    { to: '/venues/1', label: 'Al Aroos Details', icon: Building2 },
+    { to: '/venues/1', label: 'Al Uroos Details', icon: Building2 },
     { to: '/bookings', label: 'Bookings & Calendar', icon: CalendarCheck },
     { to: '/#budget', label: 'Budget Estimator', icon: Wallet },
   ],
   Admin: [
     { to: '/admin', label: 'Admin Panel', icon: LayoutDashboard },
     { to: '/bookings', label: 'Bookings & Calendar', icon: CalendarCheck },
-    { to: '/venues/1', label: 'Al Aroos Overview', icon: Building2 },
+    { to: '/venues/1', label: 'Al Uroos Overview', icon: Building2 },
   ],
 };
 
 const QUICK_COMMANDS = [
   { label: 'Home & Video Showcase', sub: 'Explore venues & live PKR budget', to: '/', icon: Home },
-  { label: 'Al Aroos Gallery & Slots', sub: 'View photos, facilities & custom menus', to: '/venues/1', icon: Building2 },
+  { label: 'Al Uroos Gallery & Slots', sub: 'View photos, facilities & custom menus', to: '/venues/1', icon: Building2 },
   { label: 'Host Dashboard (M2)', sub: 'Manage halls, earnings & bookings', to: '/owner', icon: Building2 },
   { label: 'Booking Calendar & Contracts (M6)', sub: 'Check live slots & digital contracts', to: '/bookings', icon: CalendarCheck },
   { label: 'Main Admin Panel (M9)', sub: 'KPIs, vendor queue, users & policies', to: '/admin', icon: LayoutDashboard },
@@ -68,7 +68,7 @@ const DEMO_NOTIFICATIONS = [
   {
     id: 1,
     title: 'Booking Confirmed · WED-8F92A1',
-    message: 'Advance received for Al Aroos Grand Hall (Dec 14). Digital Contract v1 issued.',
+    message: 'Advance received for Al Uroos Grand Hall (Dec 14). Digital Contract v1 issued.',
     time: '5m ago',
     is_read: false,
   },

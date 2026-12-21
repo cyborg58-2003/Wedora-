@@ -138,7 +138,7 @@ export const ADDON_SERVICES = [
 export const AL_AROOS_GALLERY = [
   {
     url: '/images/wedora-hero.jpg',
-    caption: 'Al Aroos Grand Ballroom — Crystal Chandeliers & Royal Stage',
+    caption: 'Al Uroos Grand Ballroom — Crystal Chandeliers & Royal Stage',
   },
   {
     url: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1200&q=80',
@@ -156,7 +156,7 @@ export const AL_AROOS_GALLERY = [
 
 export const DEFAULT_AL_AROOS_VENUE = {
   id: 1,
-  name: 'Al Aroos',
+  name: 'Al Uroos',
   city: 'Wah Cantt',
   address: 'GT Road, Sector 4, Wah Cantt',
   category: 'Hall',
@@ -177,7 +177,7 @@ export const DEFAULT_AL_AROOS_VENUE = {
   halls: [
     {
       id: 1,
-      name: 'Al Aroos Grand Hall',
+      name: 'Al Uroos Grand Hall',
       type: 'Hall',
       capacity: 800,
       base_price: 240000,

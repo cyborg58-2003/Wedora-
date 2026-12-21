@@ -37,22 +37,64 @@ const INITIAL_AUDIT = [];
 export default function AdminDashboardPage() {
   const { user: currentAdmin } = useAuth();
   const [activeTab, setActiveTab] = useState('overview');
-  const [kpis, setKpis] = useState({
-    total_users: 0,
-    owners_count: 0,
-    total_bookings: 0,
-    gross_revenue_pkr: 0,
+  const [kpis, setKpis] = useState(() => {
+    try {
+      const cached = JSON.parse(sessionStorage.getItem('wedora_admin_dash') || '{}');
+      if (cached?.kpis) return cached.kpis;
+    } catch {
+      // ignore
+    }
+    return {
+      total_users: 0,
+      owners_count: 0,
+      total_bookings: 0,
+      gross_revenue_pkr: 0,
+    };
   });
-  const [verifications, setVerifications] = useState([]);
+  const [verifications, setVerifications] = useState(() => {
+    try {
+      const cached = JSON.parse(sessionStorage.getItem('wedora_admin_dash') || '{}');
+      return Array.isArray(cached?.verifications) ? cached.verifications : [];
+    } catch {
+      return [];
+    }
+  });
+  const [dashLoading, setDashLoading] = useState(() => {
+    try {
+      return !sessionStorage.getItem('wedora_admin_dash');
+    } catch {
+      return true;
+    }
+  });
   const [exportingCsv, setExportingCsv] = useState(false);
-  const [users, setUsers] = useState([]);
-  const [usersLoading, setUsersLoading] = useState(true);
+  const [users, setUsers] = useState(() => {
+    try {
+      const cached = sessionStorage.getItem('wedora_admin_users');
+      return cached ? JSON.parse(cached) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [usersLoading, setUsersLoading] = useState(() => {
+    try {
+      return !sessionStorage.getItem('wedora_admin_users');
+    } catch {
+      return true;
+    }
+  });
   const [usersError, setUsersError] = useState('');
   const [userQuery, setUserQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('All');
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
-  const [auditLogs, setAuditLogs] = useState(INITIAL_AUDIT);
+  const [auditLogs, setAuditLogs] = useState(() => {
+    try {
+      const cached = JSON.parse(sessionStorage.getItem('wedora_admin_dash') || '{}');
+      return Array.isArray(cached?.audit_logs) ? cached.audit_logs : INITIAL_AUDIT;
+    } catch {
+      return INITIAL_AUDIT;
+    }
+  });
   const [settings, setSettings] = useState({
     commission_rate: 10,
     tax_rate: 5,
@@ -62,13 +104,18 @@ export default function AdminDashboardPage() {
   const [notice, setNotice] = useState('');
 
   const fetchUsers = () => {
-    setUsersLoading(true);
+    if (users.length === 0) setUsersLoading(true);
     setUsersError('');
     api
       .get('/admin/users?per_page=100')
       .then((res) => {
         const rows = Array.isArray(res.data?.data) ? res.data.data : [];
         setUsers(rows);
+        try {
+          sessionStorage.setItem('wedora_admin_users', JSON.stringify(rows));
+        } catch {
+          // ignore
+        }
       })
       .catch((err) => {
         setUsersError(
@@ -123,11 +170,45 @@ export default function AdminDashboardPage() {
       .catch(() => {});
   };
 
-  // Load lightweight KPIs + pending queue count cleanly on mount
+  // Load KPIs, pending queue, and recent audit logs in 1 single API call
   useEffect(() => {
-    api.get('/admin/dashboard').then((res) => res.data?.kpis && setKpis(res.data.kpis)).catch(() => {});
-    fetchVerifications();
-    fetchAuditLogs();
+    api
+      .get('/admin/dashboard')
+      .then((res) => {
+        const data = res.data;
+        if (!data) return;
+        if (data.kpis) setKpis(data.kpis);
+        const mappedVerifs = (data.verifications || []).map((r) => ({
+          id: r.id,
+          business_name: r.vendor_profile?.business_name || 'Vendor',
+          owner_name: r.vendor_profile?.legal_name || r.vendor_profile?.user?.name || 'Owner',
+          city: r.vendor_profile?.city || 'Pakistan',
+          capacity: r.vendor_profile?.seating_capacity || 500,
+          submitted_at: r.submitted_at,
+          status: r.status,
+        }));
+        setVerifications(mappedVerifs);
+
+        const mappedLogs = (data.audit_logs || []).map((l) => ({
+          id: l.id,
+          action: l.action,
+          target: `${l.entity}${l.entity_id ? ' #' + l.entity_id : ''} ${l.reason ? '— ' + l.reason : ''}`,
+          actor: l.user?.name || 'Admin',
+          time: (l.created_at || '').slice(0, 16).replace('T', ' '),
+        }));
+        setAuditLogs(mappedLogs);
+
+        try {
+          sessionStorage.setItem(
+            'wedora_admin_dash',
+            JSON.stringify({ kpis: data.kpis, verifications: mappedVerifs, audit_logs: mappedLogs })
+          );
+        } catch {
+          // ignore
+        }
+      })
+      .catch(() => {})
+      .finally(() => setDashLoading(false));
   }, []);
 
   // Load each tab's live MySQL data cleanly when opened
@@ -319,7 +400,11 @@ export default function AdminDashboardPage() {
             </div>
             <div className="mt-3 flex items-baseline justify-between">
               <p className="font-display text-2xl font-extrabold text-[#1D1D1F] tabular-nums sm:text-3xl">
-                {value}
+                {dashLoading ? (
+                  <span className="inline-block h-8 w-20 animate-pulse rounded-xl bg-[#F0F0F2]" />
+                ) : (
+                  value
+                )}
               </p>
               <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 tabular-nums">
                 {trend}

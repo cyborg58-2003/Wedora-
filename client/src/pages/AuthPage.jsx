@@ -628,7 +628,7 @@ export default function AuthPage({ defaultMode = "login" }) {
                 </span>
               </div>
               <p className="mt-2 text-xs leading-relaxed text-[#1D1D1F]">
-                &ldquo;We booked Al Aroos for 450 guests with our exact PKR
+                &ldquo;We booked Al Uroos for 450 guests with our exact PKR
                 budget and signed our digital contract online in under 5
                 minutes.&rdquo;
               </p>

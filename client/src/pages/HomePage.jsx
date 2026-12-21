@@ -53,15 +53,15 @@ const TESTIMONIALS = [
   {
     id: 1,
     name: 'Ayesha & Usman Tariq',
-    role: 'Al Aroos · Wah Cantt',
+    role: 'Al Uroos · Wah Cantt',
     initials: 'AU',
     quote:
-      'Exploring Al Aroos visuals, checking live slots with exact PKR totals, and signing our digital contract online made wedding planning effortless.',
+      'Exploring Al Uroos visuals, checking live slots with exact PKR totals, and signing our digital contract online made wedding planning effortless.',
   },
   {
     id: 2,
     name: 'Ahmed Raza',
-    role: 'Owner · Al Aroos Grand Venue',
+    role: 'Owner · Al Uroos Grand Venue',
     initials: 'AR',
     quote:
       'Managing our live event calendar and custom Mehndi, Baraat & Walima menus from one clean dashboard completely eliminated double-booking.',
@@ -69,7 +69,7 @@ const TESTIMONIALS = [
   {
     id: 3,
     name: 'Dr. Hina Salman',
-    role: 'Al Aroos · Wah Cantt',
+    role: 'Al Uroos · Wah Cantt',
     initials: 'HS',
     quote:
       'Every booking is CNIC and ownership verified. Having transparent cancellation terms right inside the contract gave our family complete peace of mind.',

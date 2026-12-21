@@ -262,7 +262,7 @@ export default function OwnerDashboardPage() {
           const next = [
             {
               ...res.data.hall,
-              venueName: venues[0]?.name || 'Al Aroos',
+              venueName: venues[0]?.name || 'Al Uroos',
               city: venues[0]?.city || 'Wah Cantt',
               rating: '5.0',
               image: uploadedImageUrl || '/images/wedora-hero.jpg',

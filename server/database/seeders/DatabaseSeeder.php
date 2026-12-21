@@ -50,7 +50,7 @@ class DatabaseSeeder extends Seeder
             PlatformSetting::setValue($key, $value, $admin->id);
         }
 
-        // 3. Approved Hall Owner + Al Aroos Venue + Hall (M1 & M2)
+        // 3. Approved Hall Owner + Al Uroos Venue + Hall (M1 & M2)
         $owner = User::updateOrCreate(
             ['email' => 'owner@wedora.pk'],
             [
@@ -68,7 +68,7 @@ class DatabaseSeeder extends Seeder
             ['user_id' => $owner->id],
             [
                 'legal_name' => 'Ahmed Raza',
-                'business_name' => 'Al Aroos Grand Venue',
+                'business_name' => 'Al Uroos Grand Venue',
                 'cnic' => '37405-1234567-1',
                 'contact_phone' => '+923001234567',
                 'address' => 'GT Road, Luxury District, Wah Cantt',
@@ -83,7 +83,7 @@ class DatabaseSeeder extends Seeder
         $venue = Venue::updateOrCreate(
             ['vendor_profile_id' => $vendorProfile->id],
             [
-                'name' => 'Al Aroos',
+                'name' => 'Al Uroos',
                 'description' => 'Premier luxury marriage hall & banquet destination in Wah Cantt featuring crystal chandeliers, grand bridal suite, valet parking, and curated Pakistani wedding menus.',
                 'address' => 'GT Road, Sector 4, Wah Cantt',
                 'city' => 'Wah Cantt',
@@ -96,10 +96,10 @@ class DatabaseSeeder extends Seeder
         );
 
         $galleryPhotos = [
-            1 => ['/images/wedora-hero.jpg', 'Al Aroos Grand Ballroom'],
-            2 => ['https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1200&q=80', 'Al Aroos Crystal Chandelier Hall'],
-            3 => ['https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=1200&q=80', 'Al Aroos Reception & Dining Setup'],
-            4 => ['https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=1200&q=80', 'Al Aroos Floral Stage & Lighting'],
+            1 => ['/images/wedora-hero.jpg', 'Al Uroos Grand Ballroom'],
+            2 => ['https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1200&q=80', 'Al Uroos Crystal Chandelier Hall'],
+            3 => ['https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=1200&q=80', 'Al Uroos Reception & Dining Setup'],
+            4 => ['https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=1200&q=80', 'Al Uroos Floral Stage & Lighting'],
         ];
         foreach ($galleryPhotos as $order => [$path, $caption]) {
             VenuePhoto::updateOrCreate(
@@ -113,7 +113,7 @@ class DatabaseSeeder extends Seeder
         }
 
         $hall1 = Hall::updateOrCreate(
-            ['venue_id' => $venue->id, 'name' => 'Al Aroos Grand Hall'],
+            ['venue_id' => $venue->id, 'name' => 'Al Uroos Grand Hall'],
             [
                 'type' => 'Hall',
                 'capacity' => 800,

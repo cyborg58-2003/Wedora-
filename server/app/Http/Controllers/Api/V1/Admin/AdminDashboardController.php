@@ -35,6 +35,17 @@ class AdminDashboardController extends Controller
         $confirmedOrCompleted = (clone $bookingsQuery)
             ->whereIn('status', [Booking::STATUS_CONFIRMED, Booking::STATUS_COMPLETED]);
 
+        $verifications = VerificationRequest::with(['vendorProfile.user:id,name'])
+            ->where('status', VerificationRequest::STATUS_SUBMITTED)
+            ->latest()
+            ->limit(20)
+            ->get();
+
+        $auditLogs = AuditLog::with(['user:id,name'])
+            ->latest()
+            ->limit(15)
+            ->get();
+
         return response()->json([
             'kpis' => [
                 'total_users' => User::count(),
@@ -51,6 +62,8 @@ class AdminDashboardController extends Controller
                 'gross_revenue_pkr' => round((float) (clone $confirmedOrCompleted)->sum('total_amount'), 2),
                 'platform_commission_pkr' => round((float) (clone $confirmedOrCompleted)->sum('platform_commission'), 2),
             ],
+            'verifications' => $verifications,
+            'audit_logs' => $auditLogs,
         ]);
     }
 

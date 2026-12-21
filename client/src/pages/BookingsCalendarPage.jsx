@@ -44,7 +44,7 @@ import {
 
 const BOOKING_NAV = [
   { to: '/', label: 'Explore Venues', icon: Compass },
-  { to: '/venues/1', label: 'Al Aroos Details', icon: Building2 },
+  { to: '/venues/1', label: 'Al Uroos Details', icon: Building2 },
   { to: '/owner', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/bookings', label: 'Bookings & Calendar', icon: CalendarCheck },
   { to: '/#budget', label: 'Budget Estimator', icon: Wallet },
@@ -337,7 +337,7 @@ export default function BookingsCalendarPage() {
 
   const activeHall = liveHalls.find((h) => String(h.id) === String(hallId)) || {
     id: 1,
-    name: 'Al Aroos Grand Hall',
+    name: 'Al Uroos Grand Hall',
     city: 'Wah Cantt',
     capacity: 800,
     base_price: 240000,
@@ -835,7 +835,7 @@ export default function BookingsCalendarPage() {
               className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#D2D2D7] bg-white px-4 text-xs font-semibold text-[#1D1D1F] transition hover:border-[#1D1D1F]"
             >
               <Building2 className="h-3.5 w-3.5 text-[#E11D48]" />
-              Al Aroos Details
+              Al Uroos Details
             </Link>
             <Link
               to="/#budget"

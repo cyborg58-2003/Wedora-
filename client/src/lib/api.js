@@ -30,4 +30,20 @@ api.interceptors.response.use(
   }
 );
 
+const inFlightGets = new Map();
+const rawGet = api.get.bind(api);
+
+api.get = (url, config = {}) => {
+  const token = localStorage.getItem('wedora_token') || '';
+  const key = `${token}::${url}::${JSON.stringify(config?.params || {})}`;
+  if (inFlightGets.has(key)) {
+    return inFlightGets.get(key);
+  }
+  const req = rawGet(url, config).finally(() => {
+    inFlightGets.delete(key);
+  });
+  inFlightGets.set(key, req);
+  return req;
+};
+
 export default api;
