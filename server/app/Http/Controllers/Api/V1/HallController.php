@@ -38,13 +38,21 @@ class HallController extends Controller
             'capacity' => ['required', 'integer', 'min:20'],
             'base_price' => ['required', 'numeric', 'min:1'],
             'description' => ['nullable', 'string'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'working_slots' => ['nullable', 'array', 'min:1'],
             'working_slots.*' => ['string', 'in:day,evening'],
             'terms' => ['nullable', 'string'],
         ]);
 
+        $imagePath = null;
+        if ($request->hasFile('image')) {
+            $imagePath = $request->file('image')->store("halls/{$venue->id}", 'public');
+        }
+
+        unset($validated['image']);
         $hall = $venue->halls()->create([
             ...$validated,
+            'image_path' => $imagePath,
             'working_slots' => $validated['working_slots'] ?? ['day', 'evening'],
             'status' => Hall::STATUS_ACTIVE,
         ]);
@@ -81,10 +89,16 @@ class HallController extends Controller
             'capacity' => ['sometimes', 'integer', 'min:20'],
             'base_price' => ['sometimes', 'numeric', 'min:1'],
             'description' => ['sometimes', 'nullable', 'string'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'working_slots' => ['sometimes', 'array', 'min:1'],
             'working_slots.*' => ['string', 'in:day,evening'],
             'terms' => ['sometimes', 'nullable', 'string'],
         ]);
+
+        if ($request->hasFile('image')) {
+            $validated['image_path'] = $request->file('image')->store("halls/{$hall->venue_id}", 'public');
+        }
+        unset($validated['image']);
 
         $capacityChanged = $hall->status === Hall::STATUS_ACTIVE
             && isset($validated['capacity'])

@@ -23,6 +23,7 @@ class Hall extends Model
         'capacity',
         'base_price',
         'description',
+        'image_path',
         'working_slots',
         'terms',
         'status',

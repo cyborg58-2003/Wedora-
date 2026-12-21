@@ -119,7 +119,7 @@ export default function OwnerDashboardPage() {
             venueName: v.name,
             city: v.city,
             rating: '4.9',
-            image: resolveMediaUrl(v.photos?.[0]?.file_path),
+            image: resolveMediaUrl(h.image_path || v.photos?.[0]?.file_path),
           }))
         );
         setHalls(flatHalls);
@@ -203,46 +203,34 @@ export default function OwnerDashboardPage() {
     setSavingHall(true);
     try {
       const targetVenueId = editingHall?.venue_id || venues[0]?.id;
-      let uploadedImageUrl = null;
-
-      if (hallImageFile && targetVenueId) {
-        const fd = new FormData();
-        fd.append('photos[]', hallImageFile);
-        fd.append('captions[]', `${hallForm.name.trim()} Photo`);
-        const photoRes = await api.post(`/owner/venues/${targetVenueId}/photos`, fd, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
-        const newPhoto = photoRes.data?.photos?.[0];
-        if (newPhoto) {
-          uploadedImageUrl = resolveMediaUrl(newPhoto.file_path);
-          const existingIds = (venues.find((v) => v.id === targetVenueId)?.photos || []).map(
-            (p) => p.id
-          );
-          await api
-            .put(`/owner/venues/${targetVenueId}/photos/reorder`, {
-              photo_ids: [newPhoto.id, ...existingIds.filter((id) => id !== newPhoto.id)],
-            })
-            .catch(() => {});
-        }
-      }
 
       if (editingHall) {
-        const res = await api.put(`/owner/halls/${editingHall.id}`, {
-          name: hallForm.name,
-          type: hallForm.type,
-          capacity: Number(hallForm.capacity),
-          base_price: Number(hallForm.base_price),
+        const fd = new FormData();
+        fd.append('_method', 'PUT');
+        fd.append('name', hallForm.name.trim());
+        fd.append('type', hallForm.type);
+        fd.append('capacity', String(Number(hallForm.capacity)));
+        fd.append('base_price', String(Number(hallForm.base_price)));
+        if (hallImageFile) {
+          fd.append('image', hallImageFile);
+        }
+
+        const res = await api.post(`/owner/halls/${editingHall.id}`, fd, {
+          headers: { 'Content-Type': 'multipart/form-data' },
         });
         const updated = res.data.hall;
+        const resolvedImg = updated?.image_path
+          ? resolveMediaUrl(updated.image_path)
+          : editingHall.image;
+
         setHalls((prev) => {
           const next = prev.map((h) =>
-            h.id === editingHall.id
-              ? { ...h, ...updated, image: uploadedImageUrl || h.image }
-              : h
+            h.id === editingHall.id ? { ...h, ...updated, image: resolvedImg } : h
           );
           if (user?.id) {
             try {
               sessionStorage.setItem(`wedora_owner_halls_${user.id}`, JSON.stringify(next));
+              sessionStorage.removeItem('wedora_public_venues');
             } catch {
               // ignore
             }
@@ -251,27 +239,40 @@ export default function OwnerDashboardPage() {
         });
         setToast(res.data.message || `Updated "${hallForm.name}" successfully.`);
       } else if (targetVenueId) {
-        const res = await api.post(`/owner/venues/${targetVenueId}/halls`, {
-          name: hallForm.name,
-          type: hallForm.type,
-          capacity: Number(hallForm.capacity),
-          base_price: Number(hallForm.base_price),
-          working_slots: ['day', 'evening'],
+        const fd = new FormData();
+        fd.append('name', hallForm.name.trim());
+        fd.append('type', hallForm.type);
+        fd.append('capacity', String(Number(hallForm.capacity)));
+        fd.append('base_price', String(Number(hallForm.base_price)));
+        fd.append('working_slots[]', 'day');
+        fd.append('working_slots[]', 'evening');
+        if (hallImageFile) {
+          fd.append('image', hallImageFile);
+        }
+
+        const res = await api.post(`/owner/venues/${targetVenueId}/halls`, fd, {
+          headers: { 'Content-Type': 'multipart/form-data' },
         });
+        const created = res.data.hall;
+        const resolvedImg = created?.image_path
+          ? resolveMediaUrl(created.image_path)
+          : resolveMediaUrl(venues[0]?.photos?.[0]?.file_path);
+
         setHalls((prev) => {
           const next = [
             {
-              ...res.data.hall,
+              ...created,
               venueName: venues[0]?.name || 'Al Uroos',
               city: venues[0]?.city || 'Wah Cantt',
               rating: '5.0',
-              image: uploadedImageUrl || '/images/wedora-hero.jpg',
+              image: resolvedImg,
             },
             ...prev,
           ];
           if (user?.id) {
             try {
               sessionStorage.setItem(`wedora_owner_halls_${user.id}`, JSON.stringify(next));
+              sessionStorage.removeItem('wedora_public_venues');
             } catch {
               // ignore
             }

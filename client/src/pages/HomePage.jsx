@@ -150,7 +150,7 @@ export default function HomePage() {
             facilities: v.facilities?.length ? v.facilities : ['Central AC', 'Valet Parking', 'Backup Generator'],
             badge: 'Admin Verified',
             image: resolveMediaUrl(
-              v.photos?.[0]?.file_path,
+              v.halls?.[0]?.image_path || v.photos?.[0]?.file_path,
               AL_AROOS_GALLERY[i % AL_AROOS_GALLERY.length].url
             ),
           }));
