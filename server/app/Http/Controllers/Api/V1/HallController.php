@@ -228,6 +228,29 @@ class HallController extends Controller
         return response()->json(['message' => 'Blocked date(s) reopened.']);
     }
 
+    /**
+     * Delete a hall if it has no active upcoming bookings.
+     */
+    public function destroy(Request $request, Hall $hall): JsonResponse
+    {
+        $this->authorizeHallOwner($request, $hall);
+
+        $hasActive = Booking::where('hall_id', $hall->id)
+            ->whereIn('status', [Booking::STATUS_PENDING_PAYMENT, Booking::STATUS_CONFIRMED])
+            ->whereDate('event_date', '>=', now()->toDateString())
+            ->exists();
+
+        if ($hasActive) {
+            return response()->json([
+                'message' => 'Cannot delete a hall with active upcoming bookings. Cancel or complete them first.',
+            ], 422);
+        }
+
+        $hall->delete();
+
+        return response()->json(['message' => "Hall \"{$hall->name}\" deleted successfully."]);
+    }
+
     private function authorizeVenueOwner(Request $request, Venue $venue): void
     {
         $profileId = $request->user()->vendorProfile?->id;

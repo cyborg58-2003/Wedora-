@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Sparkles,
   Star,
+  Trash2,
   UploadCloud,
   Wallet,
   X,
@@ -22,6 +23,7 @@ import {
 import DashboardShell from '../components/DashboardShell';
 import AppleDatePicker from '../components/AppleDatePicker';
 import AppleSelect from '../components/AppleSelect';
+import ConfirmDialog from '../components/ConfirmDialog';
 import { useAuth } from '../context/AuthContext';
 import api from '../lib/api';
 import { resolveMediaUrl } from '../lib/menus';
@@ -99,6 +101,8 @@ export default function OwnerDashboardPage() {
   const [hallImageFile, setHallImageFile] = useState(null);
   const [hallImagePreview, setHallImagePreview] = useState('/images/wedora-hero.jpg');
   const [savingHall, setSavingHall] = useState(false);
+  const [confirmDeleteHall, setConfirmDeleteHall] = useState(null);
+  const [deletingHall, setDeletingHall] = useState(false);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -309,6 +313,33 @@ export default function OwnerDashboardPage() {
       setBlockingHall(null);
     } catch (err) {
       setModalError(err.response?.data?.message || 'Slot already has an active booking.');
+    }
+  };
+
+  const handleDeleteHall = async (hall) => {
+    if (!hall) return;
+    setDeletingHall(true);
+    try {
+      const res = await api.delete(`/owner/halls/${hall.id}`);
+      setHalls((prev) => {
+        const next = prev.filter((h) => h.id !== hall.id);
+        if (user?.id) {
+          try {
+            sessionStorage.setItem(`wedora_owner_halls_${user.id}`, JSON.stringify(next));
+            sessionStorage.removeItem('wedora_public_venues');
+          } catch {
+            // ignore
+          }
+        }
+        return next;
+      });
+      setToast(res.data?.message || `Deleted "${hall.name}".`);
+      setConfirmDeleteHall(null);
+    } catch (err) {
+      setToast(err.response?.data?.message || `Could not delete "${hall.name}".`);
+      setConfirmDeleteHall(null);
+    } finally {
+      setDeletingHall(false);
     }
   };
 
@@ -524,15 +555,15 @@ export default function OwnerDashboardPage() {
                         </button>
                       </div>
 
-                      {/* Owner Quick Actions: Edit Hall & Block Maintenance Dates */}
-                      <div className="mt-3 grid grid-cols-2 gap-2">
+                      {/* Owner Quick Actions: Edit, Block Date, Delete */}
+                      <div className="mt-3 grid grid-cols-3 gap-1.5">
                         <button
                           type="button"
                           onClick={() => openEditHallModal(hall)}
                           className="inline-flex h-8.5 items-center justify-center gap-1 rounded-full bg-[#F5F5F7] text-[11px] font-semibold text-[#1D1D1F] transition hover:bg-[#1D1D1F] hover:text-white"
                         >
                           <Edit3 className="h-3 w-3" />
-                          Edit Hall
+                          Edit
                         </button>
                         <button
                           type="button"
@@ -543,7 +574,15 @@ export default function OwnerDashboardPage() {
                           className="inline-flex h-8.5 items-center justify-center gap-1 rounded-full bg-[#F5F5F7] text-[11px] font-semibold text-[#1D1D1F] transition hover:bg-[#E11D48] hover:text-white"
                         >
                           <CalendarOff className="h-3 w-3" />
-                          Block Date
+                          Block
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteHall(hall)}
+                          className="inline-flex h-8.5 items-center justify-center gap-1 rounded-full bg-rose-50 text-[11px] font-semibold text-rose-600 transition hover:bg-rose-600 hover:text-white"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          Delete
                         </button>
                       </div>
                     </div>
@@ -916,6 +955,21 @@ export default function OwnerDashboardPage() {
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={Boolean(confirmDeleteHall)}
+        variant="danger"
+        loading={deletingHall}
+        title="Delete this hall?"
+        description={
+          confirmDeleteHall
+            ? `Are you sure you want to delete "${confirmDeleteHall.name}"? Halls with active upcoming bookings cannot be deleted.`
+            : 'Are you sure you want to delete this hall?'
+        }
+        confirmLabel="Yes, Delete Hall"
+        cancelLabel="Go Back"
+        onClose={() => setConfirmDeleteHall(null)}
+        onConfirm={() => handleDeleteHall(confirmDeleteHall)}
+      />
     </DashboardShell>
   );
 }

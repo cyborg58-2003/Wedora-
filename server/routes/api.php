@@ -92,6 +92,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/venues/{venue}/halls', [HallController::class, 'store']);
             Route::get('/halls/{hall}', [HallController::class, 'show']);
             Route::put('/halls/{hall}', [HallController::class, 'update']);
+            Route::delete('/halls/{hall}', [HallController::class, 'destroy']);
             Route::patch('/halls/{hall}/status', [HallController::class, 'toggleStatus']);
             Route::post('/halls/{hall}/block-dates', [HallController::class, 'blockDates']);
             Route::post('/halls/{hall}/unblock-dates', [HallController::class, 'unblockDates']);

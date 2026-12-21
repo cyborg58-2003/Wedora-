@@ -42,11 +42,21 @@ export default function OwnerVenueStudio({ venue, activeHall, onVenueUpdated }) 
   });
   const [newFacility, setNewFacility] = useState('');
 
+  const activeHalls = (venue.halls || []).filter((h) => !h.status || h.status === 'Active');
+  const hallsList = activeHalls.length > 0 ? activeHalls : venue.halls || [];
+  const [selectedHallId, setSelectedHallId] = useState(
+    () => activeHall?.id || hallsList[0]?.id || null
+  );
+  const targetHall =
+    hallsList.find((h) => String(h.id) === String(selectedHallId)) ||
+    hallsList[0] ||
+    activeHall;
+
   const [hallForm, setHallForm] = useState({
-    name: activeHall?.name || '',
-    type: activeHall?.type || 'Hall',
-    capacity: String(activeHall?.capacity || 800),
-    base_price: String(activeHall?.base_price || 240000),
+    name: targetHall?.name || '',
+    type: targetHall?.type || 'Hall',
+    capacity: String(targetHall?.capacity || 800),
+    base_price: String(targetHall?.base_price || 240000),
   });
 
   // Menus Editor State
@@ -74,15 +84,15 @@ export default function OwnerVenueStudio({ venue, activeHall, onVenueUpdated }) 
   }, [venue]);
 
   useEffect(() => {
-    if (activeHall) {
+    if (targetHall) {
       setHallForm({
-        name: activeHall.name || '',
-        type: activeHall.type || 'Hall',
-        capacity: String(activeHall.capacity || 800),
-        base_price: String(activeHall.base_price || 240000),
+        name: targetHall.name || '',
+        type: targetHall.type || 'Hall',
+        capacity: String(targetHall.capacity || 800),
+        base_price: String(targetHall.base_price || 240000),
       });
     }
-  }, [activeHall]);
+  }, [targetHall?.id]);
 
   const loadOwnerBookings = () => {
     setLoadingBookings(true);
@@ -134,15 +144,15 @@ export default function OwnerVenueStudio({ venue, activeHall, onVenueUpdated }) 
         facilities: venueForm.facilities,
       });
 
-      let updatedHall = activeHall;
-      if (activeHall?.id) {
-        const hallRes = await api.put(`/owner/halls/${activeHall.id}`, {
+      let updatedHall = targetHall;
+      if (targetHall?.id) {
+        const hallRes = await api.put(`/owner/halls/${targetHall.id}`, {
           name: hallForm.name.trim(),
           type: hallForm.type,
           capacity: cap,
           base_price: price,
         });
-        updatedHall = hallRes.data?.hall || { ...activeHall, ...hallForm, capacity: cap, base_price: price };
+        updatedHall = hallRes.data?.hall || { ...targetHall, ...hallForm, capacity: cap, base_price: price };
       }
 
       onVenueUpdated?.({
@@ -455,11 +465,41 @@ export default function OwnerVenueStudio({ venue, activeHall, onVenueUpdated }) 
             </div>
           </div>
 
-          {/* Hall Capacity & Pricing */}
+          {/* Active Halls Selector & Pricing Editor */}
           <div className="rounded-2xl border border-[#E5E5EA] bg-[#F5F5F7]/50 p-4">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#6E6E73]">
-              Main Hall Pricing &amp; Capacity
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#6E6E73]">
+                Active Halls ({hallsList.length}) — Select to Edit
+              </p>
+            </div>
+            {hallsList.length > 0 && (
+              <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                {hallsList.map((h) => {
+                  const selected = String(h.id) === String(targetHall?.id);
+                  return (
+                    <button
+                      key={h.id}
+                      type="button"
+                      onClick={() => setSelectedHallId(h.id)}
+                      className={`rounded-xl border p-3 text-left transition ${
+                        selected
+                          ? 'border-[#1D1D1F] bg-[#1D1D1F] text-white shadow-xs'
+                          : 'border-[#E5E5EA] bg-white text-[#1D1D1F] hover:border-[#1D1D1F]'
+                      }`}
+                    >
+                      <p className="truncate text-xs font-bold">{h.name}</p>
+                      <p
+                        className={`mt-0.5 text-[11px] tabular-nums ${
+                          selected ? 'text-white/75' : 'text-[#6E6E73]'
+                        }`}
+                      >
+                        {h.type} · {h.capacity} guests · Rs. {Number(h.base_price).toLocaleString()}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-semibold">Hall Name *</label>
