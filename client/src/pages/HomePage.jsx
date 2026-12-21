@@ -128,7 +128,8 @@ export default function HomePage() {
           setVenues(
             rows.slice(0, 6).map((v, i) => ({
               id: v.id,
-              name: v.name,
+              name: v.halls?.[0]?.name || v.name,
+              venueName: v.name,
               city: v.city,
               category: v.halls?.[0]?.type || 'Hall',
               typeLabel: v.halls?.[0]?.type || 'Grand Hall',

@@ -448,7 +448,7 @@ export default function VenueDetailPage() {
               </span>
             </div>
             <h1 className="mt-3 font-display text-3xl font-bold tracking-[-0.03em] text-[#1D1D1F] sm:text-5xl">
-              {venue.name}
+              {activeHall?.name || venue.name}
             </h1>
             <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[#6E6E73]">
               <span className="inline-flex items-center gap-1.5">
